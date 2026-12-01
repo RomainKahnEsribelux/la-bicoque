@@ -1,4 +1,7 @@
 import { Link } from 'react-router-dom'
+import houseArchivePhoto from '../assets/bicoque-summer-2019.jpg'
+import painterlyHousePhoto from '../assets/bicoque-2019-painterly.jpg'
+import houseWorksPhoto from '../assets/bicoque-works-2008.jpg'
 import winterViewPhoto from '../assets/bicoque-winter.png'
 import winterPathPhoto from '../assets/20240120_090417.jpg'
 import { directionsUrl } from '../lib/memberWorkflows'
@@ -16,14 +19,11 @@ export default function Home() {
         </div>
         <figure className="house-photo-figure">
           <img
-            src="https://gar.archi/wp-content/uploads/2024/12/bicoque.jpg"
-            alt="Photographie d’archives montrant La Bicoque et deux personnes dans le jardin"
+            src={houseArchivePhoto}
+            alt="La façade de la Bicoque vue depuis le jardin, en été 2019"
             className="house-photo"
           />
-          <figcaption>
-            Photographie d’archives ·{' '}
-            <a href="https://gar.archi/building/la-bicoque/" target="_blank" rel="noreferrer">GAR, Université de Liège</a>
-          </figcaption>
+          <figcaption>La Bicoque en été 2019 · Le Bicoque illustré n° 33, juin 2021, p. 1.</figcaption>
         </figure>
       </div>
 
@@ -59,11 +59,19 @@ export default function Home() {
 
       <section className="house-gallery">
         <div className="house-gallery-intro">
-          <p className="house-eyebrow">Autour de la maison</p>
-          <h2>Quelques jours d’hiver</h2>
-          <p>Le chemin du parc après la neige, puis la lumière qui tombe sur le paysage.</p>
+          <p className="house-eyebrow">La maison, au fil des années</p>
+          <h2>Quelques vues de la Bicoque</h2>
+          <p>La maison en été, pendant les travaux, puis le paysage d’hiver autour d’elle.</p>
         </div>
         <div className="house-gallery-images">
+          <figure className="house-gallery-figure">
+            <img src={painterlyHousePhoto} alt="Vue de la Bicoque réinterprétée comme une peinture" loading="lazy" />
+            <figcaption>Une vue d’été réinterprétée en peinture · LBI n° 29, février 2020, p. 1.</figcaption>
+          </figure>
+          <figure className="house-gallery-figure">
+            <img src={houseWorksPhoto} alt="La Bicoque entourée d’échafaudages pendant des travaux" loading="lazy" />
+            <figcaption>La maison pendant les travaux de 2008 · LBI n° 33, juin 2021, p. 8.</figcaption>
+          </figure>
           <figure className="house-gallery-figure">
             <img src={winterPathPhoto} alt="Chemin enneigé dans le parc de La Bicoque" loading="lazy" />
             <figcaption>Le chemin du parc après la neige.</figcaption>
