@@ -64,7 +64,10 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col text-slate-800">
       <header className="site-header">
         <nav aria-label="Navigation principale" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link to="/" className="site-brand text-xl font-bold sm:text-2xl">Le site de la Société des Bicoquins</Link>
+          <Link to="/" className="site-brand" aria-label="La Bicoque, accueil">
+            <span className="site-brand-name">La Bicoque</span>
+            <span className="site-brand-note">Maison des Bicoquins · Stavelot</span>
+          </Link>
           <div className="flex flex-wrap items-center gap-4 sm:gap-7">
             <Link to="/" className="site-nav-link">La maison</Link>
             <Link to="/reservation" className="site-nav-link">Réservation</Link>
