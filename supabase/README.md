@@ -37,6 +37,14 @@ Le projet hébergé a reçu ces trois migrations via MCP, avec les versions serv
 réexécuter. Avant tout futur `supabase db push`, réconcilier explicitement
 l'historique distant avec les versions des fichiers locaux ci-dessus.
 
+La migration locale `20261201100000_house_updates.sql`, à appliquer après les
+migrations existantes et après vérification de l'historique distant, ajoute les
+travaux et propositions d'AG. Les travaux sont visibles par les comptes vérifiés
+et modifiables par les admins généraux. Chaque proposition est visible par son
+auteur et les admins généraux uniquement ; elle ne déclenche aucun e-mail. Un
+push frontend ne crée pas ces tables. Vérifier la migration et les droits en
+production avant de publier le frontend correspondant.
+
 ## Administrateurs et inscriptions
 
 ### Responsables de branche
@@ -238,6 +246,9 @@ mais n'est pas une transaction unique entre base et Storage ; en cas d'échec,
 inspecter le message et reprendre le même manifeste après correction.
 Les anciens PDF, images et documents Office sont pris en charge ; les fichiers
 HTML et les chemins sortant du dossier de manifeste sont refusés.
+Pour afficher un document dans « Assemblée générale → Années précédentes »,
+utiliser un chemin stable `documents/assemblees/<année>/<nom-de-fichier>` dans
+le manifeste. Les mêmes contrôles d'accès aux archives privées s'appliquent.
 
 ## Validation locale
 

@@ -4,22 +4,31 @@ import { getFamilyDocuments, getFamilyDocumentUrl, isDownloadOnlyDocument, isIma
 import type { FamilyDocument } from '../lib/familyContent'
 
 export default function Documents() {
+  return (
+    <ContentPage title="Documents" intro="Documents d’archives accessibles aux membres disposant d’un compte vérifié.">
+      <FamilyDocumentsList />
+    </ContentPage>
+  )
+}
+
+export function FamilyDocumentsList({ assemblyOnly = false }: { assemblyOnly?: boolean }) {
   const [documents, setDocuments] = useState<FamilyDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [openingId, setOpeningId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [previews, setPreviews] = useState<Record<string, string>>({})
+  const Heading = assemblyOnly ? 'h3' : 'h2'
 
   useEffect(() => {
     let active = true
-    void getFamilyDocuments()
+    void getFamilyDocuments(assemblyOnly)
       .then(items => { if (active) setDocuments(items) })
       .catch(loadError => {
         if (active) setError(loadError instanceof Error ? loadError.message : 'Impossible de charger les documents.')
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [assemblyOnly])
 
   async function openDocument(document: FamilyDocument) {
     if (isImageDocument(document) && previews[document.id]) {
@@ -52,12 +61,12 @@ export default function Documents() {
   }
 
   return (
-    <ContentPage title="Documents" intro="Documents d’archives accessibles aux membres disposant d’un compte vérifié.">
+    <>
       {loading && <ContentMessage>Chargement des documents…</ContentMessage>}
       {error && <ContentMessage role="alert">{error} Connectez-vous avec un compte vérifié pour consulter les archives.</ContentMessage>}
       {!loading && !error && documents.length === 0 && (
         <ContentCard>
-          <h2 className="mb-2 text-xl font-semibold">Aucun document disponible</h2>
+          <Heading className="mb-2 text-xl font-semibold">Aucun document disponible</Heading>
           <p className="text-slate-600">Les documents sont en attente d’import. Aucun document ni contenu historique fictif n’est affiché.</p>
         </ContentCard>
       )}
@@ -68,7 +77,7 @@ export default function Documents() {
               <ContentCard>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-xl font-semibold">{document.title}</h2>
+                    <Heading className="text-xl font-semibold">{document.title}</Heading>
                     {document.year !== null && <p className="mt-1 text-sm text-slate-500">{document.year}</p>}
                   </div>
                   <button
@@ -99,6 +108,6 @@ export default function Documents() {
           ))}
         </ul>
       )}
-    </ContentPage>
+    </>
   )
 }

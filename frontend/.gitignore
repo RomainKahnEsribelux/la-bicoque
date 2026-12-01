@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+src/pages/ArchivePreview.local.tsx
+src/pages/AssemblyDocumentsPreview.local.tsx
+src/pages/StoriesPreview.local.tsx
 
 # Editor directories and files
 .vscode/*

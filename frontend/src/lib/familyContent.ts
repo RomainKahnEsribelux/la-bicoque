@@ -52,10 +52,12 @@ export async function getFamilyArticle(slug: string): Promise<FamilyArticle | nu
   return data
 }
 
-export async function getFamilyDocuments(): Promise<FamilyDocument[]> {
-  const { data, error } = await client()
+export async function getFamilyDocuments(assemblyOnly = false): Promise<FamilyDocument[]> {
+  let query = client()
     .from('family_documents')
     .select('id, title, storage_path, year, mime_type, article_id')
+  if (assemblyOnly) query = query.like('storage_path', 'documents/assemblees/%')
+  const { data, error } = await query
     .order('year', { ascending: false, nullsFirst: false })
     .order('title', { ascending: true })
 

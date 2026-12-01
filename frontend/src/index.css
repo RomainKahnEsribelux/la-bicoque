@@ -21,10 +21,7 @@ html {
 
 body {
   min-width: 320px;
-  background:
-    radial-gradient(ellipse at 8% 10%, rgb(221 226 203 / 38%), transparent 35rem),
-    radial-gradient(ellipse at 92% 42%, rgb(238 219 190 / 30%), transparent 32rem),
-    #f6f3eb;
+  background: #f6f3eb;
   color: #302e27;
 }
 
@@ -44,9 +41,7 @@ textarea {
 
 .site-header {
   border-bottom: 1px solid rgb(74 82 57 / 14%);
-  background: rgb(250 248 242 / 88%);
-  box-shadow: 0 4px 24px rgb(49 54 37 / 5%);
-  backdrop-filter: blur(14px);
+  background: #faf8f2;
 }
 
 .site-brand {
@@ -70,38 +65,35 @@ textarea {
   text-decoration-color: #a66a4b;
 }
 
-.home-hero {
-  isolation: isolate;
-  min-height: clamp(28rem, 66vh, 43rem);
-  background:
-    radial-gradient(ellipse at 75% 35%, rgb(218 166 103 / 45%), transparent 26rem),
-    linear-gradient(135deg, #536047, #29392b 68%, #26302a);
-}
-
-.home-hero-image {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 58%;
-}
-
-.home-hero::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgb(27 36 28 / 78%) 0%, rgb(34 43 33 / 54%) 48%, rgb(34 43 33 / 8%) 100%),
-    linear-gradient(0deg, rgb(28 34 26 / 32%), transparent 55%);
-  content: "";
-}
-
-.home-feature {
-  border: 1px solid rgb(91 93 67 / 15%);
-  background: rgb(255 255 255 / 68%);
-  box-shadow: 0 14px 36px rgb(49 54 37 / 5%);
+.house-page { padding: 1.5rem 0 3rem; }
+.house-intro { display: grid; gap: 2rem; align-items: center; }
+.house-intro-copy { max-width: 36rem; }
+.house-eyebrow { color: #647252; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.house-intro h1 { margin: .7rem 0 1.2rem; color: #34462f; font-size: clamp(3rem, 7vw, 5.5rem); line-height: 1; }
+.house-intro-copy > p:not(.house-eyebrow) { margin-top: 1rem; line-height: 1.7; color: #5a5a4f; }
+.house-intro-copy .house-lead { color: #303c2d !important; font-family: var(--font-serif); font-size: 1.4rem; line-height: 1.4 !important; }
+.house-button { display: inline-flex; gap: 1rem; margin-top: 1.75rem; padding: .8rem 1.15rem; background: #40563a; color: white; font-weight: 600; }
+.house-button:hover { background: #2b3928; }
+.house-photo { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.house-details { display: grid; gap: 2rem; margin-top: 3.5rem; border-top: 1px solid #d6d5c7; padding-top: 2rem; }
+.house-details h2 { margin: .5rem 0 .7rem; color: #34462f; font-size: 1.5rem; }
+.house-details p:not(.house-eyebrow) { color: #5a5a4f; line-height: 1.6; }
+.house-details a { color: #40563a; text-decoration: underline; text-underline-offset: .2em; }
+.house-details article > a { display: inline-block; margin-top: .8rem; }
+.house-links { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; margin-top: .8rem; }
+.assembly-count { margin-top: .65rem; color: #40563a; font-family: var(--font-serif); font-size: 1.7rem; }
+.assembly-countdown { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; max-width: 20rem; margin-top: 1rem; }
+.assembly-countdown > div { display: flex; flex-direction: column-reverse; align-items: center; padding: .55rem .1rem; border: 1px solid #d6d5c7; background: #faf8f2; }
+.assembly-countdown dt { color: #647252; font-size: .6rem; font-weight: 700; text-transform: uppercase; }
+.assembly-countdown dd { color: #34462f; font-family: var(--font-serif); font-size: clamp(1.25rem, 2.5vw, 1.8rem); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.assembly-caption { margin-top: .6rem; color: #5a5a4f; font-size: .8rem; }
+.house-gallery { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2rem; margin-top: 3.5rem; border-top: 1px solid #d6d5c7; padding-top: 2rem; }
+.house-gallery > div { flex: 1 1 15rem; }
+.house-gallery h2 { margin: .5rem 0 .7rem; color: #34462f; font-size: 1.5rem; }
+.house-gallery img { width: min(100%, 22rem); height: auto; }
+@media (min-width: 768px) {
+  .house-intro { grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .house-details { grid-template-columns: repeat(2, 1fr); gap: 3rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,6 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import type { ComponentType } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import Booking from './pages/Booking'
 import Home from './pages/Home'
@@ -9,7 +11,8 @@ import RequireAuth, { ProfileRequired } from './auth/RequireAuth'
 import Signup from './pages/Signup'
 import Profile from './pages/Profile'
 import AuthCallback from './pages/AuthCallback'
-import About from './pages/About'
+import Works from './pages/Works'
+import Proposals from './pages/Proposals'
 import Contact from './pages/Contact'
 import Stories from './pages/Stories'
 import StoryDetail from './pages/StoryDetail'
@@ -19,6 +22,12 @@ import PracticalStay from './pages/PracticalStay'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import Activities from './pages/Activities'
+
+const previewModules = import.meta.env.DEV
+  ? import.meta.glob<{ default: ComponentType }>('./pages/ArchivePreview.local.tsx')
+  : {}
+const loadArchivePreview = previewModules['./pages/ArchivePreview.local.tsx']
+const ArchivePreview = loadArchivePreview ? lazy(loadArchivePreview) : null
 
 export default function App() {
   return (
@@ -32,10 +41,15 @@ export default function App() {
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
             <Route path="/nouveau-mot-de-passe" element={<ResetPassword />} />
-            <Route path="/a-propos" element={<About />} />
+            <Route path="/a-propos" element={<Navigate to="/" replace />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/activites" element={<Activities />} />
+            {import.meta.env.DEV && ArchivePreview && (
+              <Route path="/apercu-archives" element={<Suspense fallback={<p>Chargement de l’aperçu…</p>}><ArchivePreview /></Suspense>} />
+            )}
             <Route element={<RequireAuth />}>
+              <Route path="/travaux" element={<Works />} />
+              <Route path="/propositions" element={<Proposals />} />
               <Route path="/profil" element={<Profile />} />
               <Route path="/histoires" element={<Stories />} />
               <Route path="/histoires/:slug" element={<StoryDetail />} />

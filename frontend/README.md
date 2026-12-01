@@ -16,8 +16,9 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
 
 ## Parcours
 
-- `/` : présentation publique de La Bicoque et des Bicoquins.
-- `/a-propos`, `/contact` : présentation/informations pratiques ; aucun ancien
+- `/` : présentation publique de la maison.
+- `/a-propos` : redirection vers la page de la maison.
+- `/contact` : présentation/informations pratiques ; aucun ancien
   contact n'est republié sans validation.
 - `/activites` : public, liens vers la programmation officielle du cinéma Le
   Versailles et les promenades/RAVeL de Stavelot. Le cinéma bloque les iframes
@@ -34,6 +35,29 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
   blocages, profils, tarif de virement et suivi des e-mails.
 - `/histoires`, `/histoires/:slug`, `/documents` : archives privées après import,
   accessibles aux comptes à e-mail confirmé. Les fichiers sont dans Storage privé.
+- `/travaux` : informations visibles par les membres vérifiés, publiées et modifiées
+  par les administrateurs généraux.
+- `/propositions` : assemblée générale, décompte, archives et dépôt d'idées pour l'AG, visibles par leur auteur et les
+  administrateurs généraux uniquement ; aucun e-mail n'est envoyé.
+  Ces deux pages nécessitent la migration `20261201100000_house_updates.sql`.
+
+  ### Aperçu local des archives
+
+  Quand le fichier privé `src/pages/ArchivePreview.local.tsx` existe, la route
+  `/apercu-archives` présente une maquette locale des rubriques. Elle ne modifie
+  ni les données Supabase ni les vraies pages membres. Le fichier est ignoré par
+  Git et l'aperçu n'est pas inclus dans le build de production. Il n'exige pas de
+  connexion : utiliser uniquement un serveur Vite lié à `127.0.0.1`, sans
+  exposition au réseau, et vérifier les droits et consentements avant publication.
+
+  Si `src/pages/AssemblyDocumentsPreview.local.tsx` existe, la rubrique « Années
+  précédentes » de `/propositions` montre ces documents locaux à la place des
+  archives Supabase. L'aperçu et les fichiers associés ne sont pas inclus dans le
+  build de production. Les fichiers servis par Vite ne sont pas protégés par
+  Supabase : garder le serveur sur `127.0.0.1`, sur une machine de confiance.
+
+  Si `src/pages/StoriesPreview.local.tsx` existe, un récit sourcé apparaît aussi
+  en aperçu sur `/histoires`. Il n'est pas inclus dans le build de production.
 
 Gestion est aussi accessible aux responsables de branche via la capacité serveur
 `can_manage_bookings`, sans étendre `is_site_owner` (admins généraux uniquement).
