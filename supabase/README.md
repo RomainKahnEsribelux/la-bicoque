@@ -52,6 +52,11 @@ sur le projet hébergé via MCP sous la version serveur `20261201153359`
 (`member_access_approval`). Avant d'ouvrir les inscriptions, désactiver aussi
 **Confirm email** dans Supabase Auth.
 
+La migration `20261201170000_public_history.sql` rend lisibles sans compte les
+articles dont `published_at` est renseigné. Les brouillons, documents et fichiers
+Storage restent protégés. Elle est installée sur le projet hébergé via MCP sous la
+version serveur `20261201161919` (`public_history`).
+
 ## Administrateurs et inscriptions
 
 ### Responsables de branche
@@ -231,10 +236,11 @@ Voir [les règles complètes](../docs/reservation.md).
 ## Archives
 
 La migration crée `family_articles`, `family_documents` et le bucket privé
-`family-archives`. Les lecteurs doivent avoir un compte approuvé ; les écritures
-sont réservées aux admins. Des URL signées temporaires servent les fichiers.
-Conserver les textes et fichiers familiaux hors du dépôt public. Les pages affichent
-explicitement l'attente d'import tant qu'aucune donnée n'a été chargée.
+`family-archives`. Les récits dont `published_at` est renseigné sont lisibles par
+tout le monde ; les brouillons restent réservés aux membres approuvés. Les documents
+et Storage restent privés aux comptes approuvés, et les écritures sont réservées aux
+admins. Des URL signées temporaires servent les fichiers. Conserver les textes et
+fichiers familiaux privés hors du dépôt public.
 
 L'inventaire autorisé est conservé dans l'espace privé de session, pas dans Git.
 L'import d'occupations est bloqué jusqu'à réception et validation de l'export Excel.

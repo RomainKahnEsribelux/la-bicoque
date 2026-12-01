@@ -44,6 +44,8 @@ export default function App() {
             <Route path="/a-propos" element={<Navigate to="/" replace />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/activites" element={<Activities />} />
+            <Route path="/histoires" element={<Stories />} />
+            <Route path="/histoires/:slug" element={<StoryDetail />} />
             {import.meta.env.DEV && ArchivePreview && (
               <Route path="/apercu-archives" element={<Suspense fallback={<p>Chargement de l’aperçu…</p>}><ArchivePreview /></Suspense>} />
             )}
@@ -51,8 +53,6 @@ export default function App() {
               <Route path="/travaux" element={<Works />} />
               <Route path="/propositions" element={<Proposals />} />
               <Route path="/profil" element={<Profile />} />
-              <Route path="/histoires" element={<Stories />} />
-              <Route path="/histoires/:slug" element={<StoryDetail />} />
               <Route path="/documents" element={<Documents />} />
               <Route path="/mes-sejours" element={<MyStays />} />
               <Route path="/sejour-pratique" element={<PracticalStay />} />

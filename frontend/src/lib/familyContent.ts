@@ -35,6 +35,7 @@ export async function getFamilyArticles(): Promise<FamilyArticle[]> {
   const { data, error } = await client()
     .from('family_articles')
     .select('id, slug, title, body, published_at, source_url, category')
+    .not('published_at', 'is', null)
     .order('published_at', { ascending: false, nullsFirst: false })
     .order('title', { ascending: true })
 
@@ -47,6 +48,7 @@ export async function getFamilyArticle(slug: string): Promise<FamilyArticle | nu
     .from('family_articles')
     .select('id, slug, title, body, published_at, source_url, category')
     .eq('slug', slug)
+    .not('published_at', 'is', null)
     .maybeSingle()
 
   if (error) throw new Error(explainError(error))

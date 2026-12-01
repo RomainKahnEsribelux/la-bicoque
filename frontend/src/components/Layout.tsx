@@ -72,9 +72,9 @@ export default function Layout() {
             <Link to="/propositions" className="site-nav-link">Assemblée générale</Link>
             <Link to="/contact" className="site-nav-link">Contact</Link>
             <Link to="/activites" className="site-nav-link">Activités</Link>
+            <Link to="/histoires" className="site-nav-link">Histoires</Link>
             {!loading && !authError && (session && approvedUserId === session.user.id
               ? <>
-                  <Link to="/histoires" className="site-nav-link">Histoires</Link>
                   <Link to="/documents" className="site-nav-link">Documents</Link>
                   <Link to="/profil" className="site-nav-link">Mon profil</Link>
                   <Link to="/mes-sejours" className="site-nav-link">Mes séjours</Link>

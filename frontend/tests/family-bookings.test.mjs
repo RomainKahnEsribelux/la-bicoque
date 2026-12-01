@@ -30,7 +30,7 @@ async function database() {
     grant usage on schema storage to authenticated;
     grant all on storage.objects to authenticated;
   `)
-  for (const file of ['20261016090000_booking_requests.sql', '20261021100000_family_bookings.sql', '20261021120000_family_content.sql', '20261026190000_member_workflows.sql', '20261026191000_invitation_capacity.sql', '20261029160000_branch_managers.sql', '20261201120000_member_access_approval.sql']) {
+  for (const file of ['20261016090000_booking_requests.sql', '20261021100000_family_bookings.sql', '20261021120000_family_content.sql', '20261026190000_member_workflows.sql', '20261026191000_invitation_capacity.sql', '20261029160000_branch_managers.sql', '20261201120000_member_access_approval.sql', '20261201170000_public_history.sql']) {
     await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'))
   }
   await db.exec(`
@@ -227,13 +227,21 @@ test('payment recap is queued J+1 with integer cents and waits for a validated r
   } finally { await db.close() }
 })
 
-test('private articles and documents require approved membership; only admins write', async () => {
+test('published stories are public; drafts and documents remain private', async () => {
   const db = await database()
   try {
-    await db.exec(`insert into public.family_articles(slug,title,body) values('test','Private','Private content');`)
+    await db.exec(`insert into public.family_articles(slug,title,body,published_at) values
+      ('published','Public','Published story',now()),
+      ('draft','Draft','Unpublished story',null);
+      insert into public.family_documents(title,storage_path) values('Private document','documents/private.pdf');`)
+    await db.exec('set role anon')
+    assert.deepEqual((await db.query('select slug from public.family_articles')).rows.map(row => row.slug), ['published'])
+    await assert.rejects(db.exec('select * from public.family_documents'), /permission denied/)
+    await assert.rejects(db.exec(`insert into public.family_articles(slug,title,body,published_at) values('bad','Bad','Bad',now())`), /permission denied|row-level security/)
+    await db.exec('reset role')
     await asUser(db, member)
     await db.exec('set role authenticated')
-    assert.equal((await db.query('select * from public.family_articles')).rows.length, 1)
+    assert.equal((await db.query('select * from public.family_articles')).rows.length, 2)
     await assert.rejects(db.exec(`insert into public.family_articles(slug,title,body) values('bad','Bad','Bad')`), /row-level security/)
     await db.exec('reset role')
     await db.exec(`update public.member_access_requests

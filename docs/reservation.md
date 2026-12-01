@@ -9,10 +9,11 @@ profil (prénom, nom, branche **Max-Léo**, **Gustave** ou **Hélène**). Seul u
 général peut corriger la branche ensuite. Le nom et la branche sont conservés dans
 chaque demande : une correction du profil ne modifie pas les demandes existantes.
 
-Les histoires, documents et calendriers sont accessibles aux **comptes approuvés**
-uniquement. Le propriétaire vérifie l'identité du membre par un autre moyen avant
-d'approuver son compte. Le rôle admin reste une attribution séparée après approbation.
-Les archives sont protégées dans Supabase et son Storage privé, pas seulement
+Les histoires **publiées** sont accessibles publiquement, sans compte. Les documents,
+calendriers et autres espaces membres restent réservés aux **comptes approuvés**.
+Le propriétaire vérifie l'identité du membre par un autre moyen avant d'approuver
+son compte. Le rôle admin reste une attribution séparée après approbation.
+Les documents privés sont protégés dans Supabase et son Storage privé, pas seulement
 par la navigation React. Ne jamais placer ces contenus dans le dépôt GitHub public.
 
 Deux admins maximum, invitations admin en attente comprises. Dans Gestion, un

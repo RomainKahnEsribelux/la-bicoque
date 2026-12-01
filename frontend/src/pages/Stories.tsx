@@ -31,11 +31,11 @@ export default function Stories() {
     <ContentPage title="Histoires" intro="Récits familiaux et repères partagés autour de la maison.">
       {LocalStories && <Suspense fallback={<ContentMessage>Chargement de l’aperçu local…</ContentMessage>}><LocalStories /></Suspense>}
       {loading && <ContentMessage>Chargement des histoires…</ContentMessage>}
-      {error && <ContentMessage role="alert">{error} Un compte approuvé est nécessaire pour consulter les archives.</ContentMessage>}
+      {error && <ContentMessage role="alert">{error}</ContentMessage>}
       {!loading && !error && articles.length === 0 && !LocalStories && (
         <ContentCard>
           <h2 className="mb-2 text-xl font-semibold">Aucun récit publié</h2>
-          <p className="text-slate-600">Les histoires sont en attente d’import. Aucun contenu historique n’a été ajouté pour le moment.</p>
+          <p className="text-slate-600">Aucun récit n’a encore été publié.</p>
         </ContentCard>
       )}
       {!error && articles.length > 0 && (

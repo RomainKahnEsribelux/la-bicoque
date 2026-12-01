@@ -33,8 +33,9 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
   effectifs estimés et suivi des approbations/confirmations.
 - `/gestion` : réservé aux admins, priorités familiales, approbations, conflits,
   blocages, profils, tarif de virement et suivi des e-mails.
-- `/histoires`, `/histoires/:slug`, `/documents` : archives privées après import,
-  accessibles aux comptes approuvés. Les documents importés sont dans Storage privé.
+- `/histoires`, `/histoires/:slug` : récits publiés, accessibles sans compte.
+- `/documents` : archives privées après import, accessibles aux comptes approuvés ;
+  les documents importés sont dans Storage privé.
 - `/travaux` : informations visibles par les membres approuvés, publiées et modifiées
   par les administrateurs généraux.
 - `/propositions` : assemblée générale, décompte, archives et dépôt d'idées pour l'AG, visibles par leur auteur et les
