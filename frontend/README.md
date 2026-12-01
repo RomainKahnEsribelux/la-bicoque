@@ -34,12 +34,16 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
 - `/gestion` : réservé aux admins, priorités familiales, approbations, conflits,
   blocages, profils, tarif de virement et suivi des e-mails.
 - `/histoires`, `/histoires/:slug`, `/documents` : archives privées après import,
-  accessibles aux comptes approuvés. Les fichiers sont dans Storage privé.
+  accessibles aux comptes approuvés. Les documents importés sont dans Storage privé.
 - `/travaux` : informations visibles par les membres approuvés, publiées et modifiées
   par les administrateurs généraux.
 - `/propositions` : assemblée générale, décompte, archives et dépôt d'idées pour l'AG, visibles par leur auteur et les
   administrateurs généraux uniquement ; aucun e-mail n'est envoyé.
   Ces deux pages nécessitent la migration `20261201100000_house_updates.sql`.
+
+Le récit « La Bicoque et l’architecte Paul Comblen » cite la notice du GAR de
+l’Université de Liège. Ses images sont affichées depuis la source officielle avec
+attribution ; elles ne sont pas copiées dans le bundle public.
 
   ### Aperçu local des archives
 

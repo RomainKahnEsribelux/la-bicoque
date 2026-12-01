@@ -6,6 +6,7 @@ export type FamilyArticle = {
   title: string
   body: string
   published_at: string | null
+  source_url: string | null
   category: string | null
 }
 
@@ -33,7 +34,7 @@ function explainError(error: unknown) {
 export async function getFamilyArticles(): Promise<FamilyArticle[]> {
   const { data, error } = await client()
     .from('family_articles')
-    .select('id, slug, title, body, published_at, category')
+    .select('id, slug, title, body, published_at, source_url, category')
     .order('published_at', { ascending: false, nullsFirst: false })
     .order('title', { ascending: true })
 
@@ -44,7 +45,7 @@ export async function getFamilyArticles(): Promise<FamilyArticle[]> {
 export async function getFamilyArticle(slug: string): Promise<FamilyArticle | null> {
   const { data, error } = await client()
     .from('family_articles')
-    .select('id, slug, title, body, published_at, category')
+    .select('id, slug, title, body, published_at, source_url, category')
     .eq('slug', slug)
     .maybeSingle()
 
