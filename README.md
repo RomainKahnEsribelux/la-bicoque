@@ -23,8 +23,10 @@ npm run dev                        # http://localhost:5173
 
 Ne jamais placer une clé `secret`/`service_role`, un mot de passe ou une chaîne
 de connexion dans une variable `VITE_` : ces valeurs seraient publiques.
-L'inscription publique avec confirmation e-mail ne doit être activée qu'après
-la migration familiale qui sécurise l'attribution des droits administrateur.
+N'ouvrir les inscriptions qu'après l'installation de la migration
+`20261201120000_member_access_approval.sql` : chaque nouveau compte attend alors
+l'approbation manuelle d'un admin avant tout accès privé. Pour ce parcours sans
+SMTP, désactiver aussi `Confirm email` dans Supabase Auth.
 
 Les prochaines étapes de base de données, d'activation du propriétaire et le
 formulaire sont documentés dans [`docs/reservation.md`](./docs/reservation.md).

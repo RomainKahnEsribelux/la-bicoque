@@ -31,7 +31,7 @@ export default function Stories() {
     <ContentPage title="Histoires" intro="Récits familiaux et repères partagés autour de la maison.">
       {LocalStories && <Suspense fallback={<ContentMessage>Chargement de l’aperçu local…</ContentMessage>}><LocalStories /></Suspense>}
       {loading && <ContentMessage>Chargement des histoires…</ContentMessage>}
-      {error && <ContentMessage role="alert">{error} Connectez-vous avec un compte vérifié pour consulter les archives.</ContentMessage>}
+      {error && <ContentMessage role="alert">{error} Un compte approuvé est nécessaire pour consulter les archives.</ContentMessage>}
       {!loading && !error && articles.length === 0 && !LocalStories && (
         <ContentCard>
           <h2 className="mb-2 text-xl font-semibold">Aucun récit publié</h2>

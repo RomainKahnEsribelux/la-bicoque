@@ -2,25 +2,28 @@
 
 ## Comptes et accès
 
-L'inscription est ouverte, avec confirmation de l'e-mail et un profil obligatoire
-(prénom, nom, branche **Max-Léo**, **Gustave** ou **Hélène**). Seul un admin général peut
-corriger la branche ensuite. Le nom et la branche sont conservés dans chaque
-demande : une correction du profil ne modifie pas les demandes existantes.
+L'inscription est ouverte avec une adresse e-mail et un mot de passe ; aucun e-mail
+de confirmation n'est envoyé. Chaque nouveau compte attend l'approbation manuelle
+d'un admin général avant tout accès privé. Après approbation, le membre complète son
+profil (prénom, nom, branche **Max-Léo**, **Gustave** ou **Hélène**). Seul un admin
+général peut corriger la branche ensuite. Le nom et la branche sont conservés dans
+chaque demande : une correction du profil ne modifie pas les demandes existantes.
 
-Les histoires, documents et calendriers sont accessibles à **toute personne ayant
-un compte avec e-mail confirmé**, sans validation familiale supplémentaire.
-Ce choix ne garantit donc pas que tous les lecteurs appartiennent à la famille.
+Les histoires, documents et calendriers sont accessibles aux **comptes approuvés**
+uniquement. Le propriétaire vérifie l'identité du membre par un autre moyen avant
+d'approuver son compte. Le rôle admin reste une attribution séparée après approbation.
 Les archives sont protégées dans Supabase et son Storage privé, pas seulement
 par la navigation React. Ne jamais placer ces contenus dans le dépôt GitHub public.
 
 Deux admins maximum, invitations admin en attente comprises. Dans Gestion, un
 admin peut enregistrer une invitation membre ou réserver la deuxième place admin.
-L'adresse est liée côté serveur au compte après vérification de l'e-mail, jamais
-à un rôle choisi à l'inscription. Une invitation non acceptée peut être annulée ;
+L'adresse est liée côté serveur au compte, jamais à un rôle choisi à l'inscription.
+Une invitation non acceptée peut être annulée ;
 un admin général actif peut être révoqué par un autre admin général, sauf le dernier.
 Les invitations n'envoient aucun e-mail tant que le parcours SMTP n'est pas activé.
-L'ancienne auto-activation du propriétaire est désactivée dans la nouvelle
-migration, avant l'ouverture des inscriptions. Voir [la mise en service](../supabase/README.md).
+Seules les adresses explicitement autorisées côté serveur pour un rôle admin
+peuvent être provisionnées automatiquement ; toute inscription publique ordinaire
+reste en attente de validation manuelle. Voir [la mise en service](../supabase/README.md).
 
 ## Mes séjours, annulations et paiements
 
@@ -47,8 +50,7 @@ séparément tout montant déjà reçu.
 
 ## Fiche pratique et historique
 
-La fiche pratique est accessible aux comptes à e-mail confirmé, sans validation
-familiale supplémentaire. Son contenu est protégé en base par RLS, pas inclus
+La fiche pratique est accessible aux comptes approuvés. Son contenu est protégé en base par RLS, pas inclus
 dans le bundle public. La synthèse des documents d'octobre 2020 exclut accès,
 anciens contacts/tarifs et manipulations techniques non validées. Les cases de la
 checklist ne sont pas enregistrées. Les horaires et détails actuels restent à
@@ -64,7 +66,7 @@ Les admins généraux et responsables le consultent, sans possibilité de modifi
 Deux administrateurs généraux maximum (invitations en attente comprises) et
 trois places de responsable des réservations : une pour chaque branche.
 Un admin général peut cumuler une responsabilité de sa propre branche.
-Les responsables sont nommés parmi les comptes vérifiés ayant un profil complet
+Les responsables sont nommés parmi les comptes approuvés ayant un profil complet
 de la branche concernée ; les places non attribuées restent « À désigner ».
 
 Les responsables gèrent **toutes les réservations**, sans restriction de branche :
@@ -83,7 +85,7 @@ Seuls les admins généraux modifient les admins généraux ; le dernier ne peut
 Retirer/transférer une responsabilité avant de modifier la branche de son titulaire.
 
 Les contacts généraux explicitement autorisés sont publics. L'annuaire nominatif
-des responsables n'est accessible qu'aux comptes avec e-mail confirmé ; aucune
+des responsables n'est accessible qu'aux comptes approuvés ; aucune
 adresse Auth n'est automatiquement publiée.
 
 ## Priorité et approbation (règles)

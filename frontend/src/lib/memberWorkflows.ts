@@ -13,6 +13,9 @@ export interface Invitation {
   accepted_at: string | null; cancelled_at: string | null
 }
 export interface Administrator { user_id: string; email: string; created_at: string }
+export interface PendingMemberAccess {
+  user_id: string; email: string; first_name: string; last_name: string; branch: string | null; requested_at: string
+}
 export interface HistoryEntry {
   id: number; actor_id: string | null; actor_kind: string; entity: string
   entity_id: string; operation: string; details: Record<string, unknown>; reason: string | null; created_at: string
@@ -42,6 +45,12 @@ export async function getMemberManagement() {
   if (invitations.error) throw new Error(getBookingErrorMessage(invitations.error))
   return { invitations: invitations.data, members: administrators,
     administrators: administrators.filter(m => m.general_admin).map(m => ({ user_id: m.user_id, email: m.email, created_at: '' })) }
+}
+export async function getPendingMemberAccess(): Promise<PendingMemberAccess[]> {
+  const { data, error } = await client().rpc('owner_list_pending_member_access')
+  if (error) throw new Error(getBookingErrorMessage(error))
+  if (!Array.isArray(data)) throw new Error('Liste des comptes en attente invalide.')
+  return data as PendingMemberAccess[]
 }
 export async function getHistory(page: number, entity: string) {
   let query = client().from('admin_history').select('*')

@@ -38,6 +38,7 @@ export function getProfileErrorMessage(error: { message: string; code?: string }
   const messages: Record<string, string> = {
     branch_change_requires_admin: 'Seul un administrateur peut corriger votre branche.',
     verified_email_required: 'Confirmez votre adresse e-mail avant de continuer.',
+    member_approval_required: 'Votre compte est en attente d’approbation par le propriétaire.',
     branch_change_requires_owner: 'La branche ne peut plus \u00eatre modifi\u00e9e que par le propri\u00e9taire.',
     branch_locked: 'La branche ne peut plus \u00eatre modifi\u00e9e que par le propri\u00e9taire.',
     invalid_branch: 'Choisissez une branche valide.',

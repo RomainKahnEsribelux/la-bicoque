@@ -39,11 +39,18 @@ l'historique distant avec les versions des fichiers locaux ci-dessus.
 
 La migration locale `20261201100000_house_updates.sql`, à appliquer après les
 migrations existantes et après vérification de l'historique distant, ajoute les
-travaux et propositions d'AG. Les travaux sont visibles par les comptes vérifiés
+travaux et propositions d'AG. Les travaux sont visibles par les comptes approuvés
 et modifiables par les admins généraux. Chaque proposition est visible par son
 auteur et les admins généraux uniquement ; elle ne déclenche aucun e-mail. Un
 push frontend ne crée pas ces tables. Vérifier la migration et les droits en
 production avant de publier le frontend correspondant.
+
+La migration `20261201120000_member_access_approval.sql` conserve l'accès des
+membres déjà confirmés et crée une demande en attente pour chaque nouveau compte.
+Seuls les admins généraux voient et approuvent ces demandes. Elle est installée
+sur le projet hébergé via MCP sous la version serveur `20261201153359`
+(`member_access_approval`). Avant d'ouvrir les inscriptions, désactiver aussi
+**Confirm email** dans Supabase Auth.
 
 ## Administrateurs et inscriptions
 
@@ -71,7 +78,7 @@ correspondante pour éviter un reprovisionnement à la prochaine vérification.
 `public_contacts` contient uniquement les coordonnées explicitement autorisées
 pour publication. Le chargement de ces contacts est une opération DML privée ;
 ne pas recopier une liste d'e-mails Auth dans cette table. L'annuaire des
-responsables est une RPC réservée aux comptes vérifiés, sans e-mail.
+responsables est une RPC réservée aux comptes approuvés, sans e-mail.
 
 La migration `20261026190000_member_workflows.sql` ajoute les invitations
 contrôlées, annulations, paiements totaux, journal et fiche pratique privée.
@@ -86,15 +93,21 @@ Charger la synthèse expurgée dans `practical_guides` via un accès SQL de conf
 Ne pas ajouter les fichiers originaux ni les coordonnées historiques au dépôt.
 
 Les invitations sont gérées dans Gestion, sans appel Auth admin depuis React.
-Une invitation admin réserve un des deux emplacements et la confirmation de
-l'adresse provisionne les droits. Un compte déjà confirmé reçoit ses droits
+Une invitation admin réserve un des deux emplacements et l'inscription avec cette
+adresse provisionne les droits réservés. Un compte déjà existant reçoit ses droits
 immédiatement. Annuler une invitation non acceptée libère sa réservation ;
 La liste des membres permet aussi le retrait motivé d'un admin actif, sauf le dernier.
-L'inscription publique reste libre, sans contrôle d'appartenance familiale.
+L'inscription publique crée un compte en attente. Seul un admin général peut
+approuver l'accès membre depuis Gestion; cette approbation ne confère pas de rôle
+admin, qui reste une action séparée et auditée. Les accès privés sont refusés par
+RLS tant que le compte n'est pas approuvé.
 
-Les inscriptions ne doivent être ouvertes **qu'après** l'installation de la
-migration familiale : elle retire l'ancienne fonction d'auto-activation.
-Dans Auth, activer l'inscription e-mail et **Confirm email**.
+Les inscriptions ne doivent être ouvertes **qu'après** l'installation des
+migrations de sécurité, dont `20261201120000_member_access_approval.sql`.
+Dans Auth, activer les inscriptions par e-mail et désactiver **Confirm email** :
+la validation manuelle du propriétaire remplace alors la confirmation par e-mail.
+Le propriétaire doit vérifier l'identité du membre par un autre moyen avant
+d'approuver son compte. Sans SMTP, la récupération par e-mail reste indisponible.
 
 Les comptes admins sont provisionnés par une liste autorisée serveur, jamais
 par des métadonnées d'inscription. Les adresses réelles restent dans la base
@@ -120,14 +133,13 @@ Dans Auth → URL Configuration :
 - autoriser aussi `https://la-bicoque.romain-kahn.workers.dev/nouveau-mot-de-passe`
   et son équivalent local pour la récupération.
 
-Configurer un SMTP de production pour Auth (éventuellement Resend SMTP). Le service
-d'envoi Auth par défaut a des restrictions ; ne pas présumer qu'il enverra les
-confirmations à tous les nouveaux comptes. Valider un vrai e-mail de confirmation.
-Ensuite seulement, définir `VITE_AUTH_EMAILS_ENABLED=true` dans les variables
-de build Cloudflare et reconstruire. Par défaut, l'interface annonce clairement
-que les envois Auth ne sont pas activés. Les invitations enregistrées ne sont pas
-des messages envoyés ; leur livraison automatisée reste une activation distincte.
-Tester confirmation, récupération, lien expiré et nouvel accès avant ouverture.
+Le SMTP Auth est facultatif pour les inscriptions avec approbation manuelle, mais
+nécessaire pour la récupération de mot de passe par e-mail. Si un SMTP de production
+est configuré et testé, définir ensuite `VITE_AUTH_EMAILS_ENABLED=true` dans les
+variables de build Cloudflare et reconstruire. Par défaut, les envois de récupération
+restent bloqués dans l'interface. Les invitations enregistrées ne sont pas des
+messages envoyés ; leur livraison automatisée est une activation distincte.
+Tester la récupération et les URL de redirection avant de l'activer.
 
 ## E-mails métier et tâches planifiées
 
@@ -219,7 +231,7 @@ Voir [les règles complètes](../docs/reservation.md).
 ## Archives
 
 La migration crée `family_articles`, `family_documents` et le bucket privé
-`family-archives`. Les lecteurs doivent avoir un e-mail confirmé ; les écritures
+`family-archives`. Les lecteurs doivent avoir un compte approuvé ; les écritures
 sont réservées aux admins. Des URL signées temporaires servent les fichiers.
 Conserver les textes et fichiers familiaux hors du dépôt public. Les pages affichent
 explicitement l'attente d'import tant qu'aucune donnée n'a été chargée.

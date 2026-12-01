@@ -28,7 +28,7 @@ export default function StoryDetail() {
     <ContentPage title={article?.title ?? 'Récit familial'}>
       <div className="mb-5"><Link className="font-medium text-indigo-800 underline underline-offset-4" to="/histoires">← Toutes les histoires</Link></div>
       {loading && <ContentMessage>Chargement du récit…</ContentMessage>}
-      {error && <ContentMessage role="alert">{error} Connectez-vous avec un compte vérifié pour consulter les archives.</ContentMessage>}
+      {error && <ContentMessage role="alert">{error} Un compte approuvé est nécessaire pour consulter les archives.</ContentMessage>}
       {!loading && !error && !article && (
         <ContentCard>
           <h2 className="mb-2 text-xl font-semibold">Récit introuvable</h2>

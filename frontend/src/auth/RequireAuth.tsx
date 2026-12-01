@@ -1,8 +1,10 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 import { getMyProfile, isProfileComplete } from '../lib/profiles'
 import { canManageBookings } from '../lib/management'
+import { getMyMemberAccessStatus } from '../lib/memberAccess'
+import type { MemberAccessStatus } from '../lib/memberAccess'
 
 const statusClass = 'rounded-2xl border border-[#5b5d43]/15 bg-white/80 p-6'
 const alertClass = 'rounded-2xl border border-red-300 bg-red-50 p-6 text-red-700'
@@ -11,15 +13,30 @@ export const PROFILE_PATH = '/profil'
 
 export default function RequireAuth() {
   const { session, loading, error } = useAuth()
+  const userId = session?.user.id
+  const [access, setAccess] = useState<{ userId: string; status: MemberAccessStatus } | { userId: string; error: string } | null>(null)
+
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    getMyMemberAccessStatus()
+      .then(status => { if (active) setAccess({ userId, status }) })
+      .catch((err: unknown) => {
+        if (active) setAccess({ userId, error: err instanceof Error ? err.message : 'Impossible de vérifier votre compte.' })
+      })
+    return () => { active = false }
+  }, [userId])
+
   if (loading) return <p role="status" className={statusClass}>Chargement de votre session...</p>
   if (error) return <p role="alert" className={alertClass}>{error}</p>
   if (!session) return <Navigate to="/connexion" replace />
-  if (!session.user.email_confirmed_at) {
-    return (
-      <p role="alert" className={alertClass}>
-        Votre adresse e-mail n&apos;est pas encore confirm&eacute;e. Ouvrez le lien re&ccedil;u par e-mail, puis reconnectez-vous.
-      </p>
-    )
+  if (!access || access.userId !== userId) return <p role="status" className={statusClass}>Vérification de l’approbation de votre compte...</p>
+  if ('error' in access) return <p role="alert" className={alertClass}>{access.error}</p>
+  if (access.status === 'pending') {
+    return <div role="status" className={statusClass}>
+      <p>Votre compte est en attente de validation par le propriétaire. Vous pourrez accéder aux espaces membres après approbation.</p>
+      <button type="button" className="mt-3 underline" onClick={() => window.location.reload()}>Actualiser la page</button>
+    </div>
   }
   return <Outlet />
 }

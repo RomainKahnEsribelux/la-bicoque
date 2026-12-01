@@ -6,13 +6,17 @@ import assert from 'node:assert/strict'
 const admin = '00000000-0000-0000-0000-000000000001'
 const member = '00000000-0000-0000-0000-000000000002'
 const other = '00000000-0000-0000-0000-000000000003'
+const pending = '00000000-0000-0000-0000-000000000004'
 
 async function database() {
   const db = new PGlite()
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
     create schema auth;
-    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+    create table auth.users(
+      id uuid primary key,email text,email_confirmed_at timestamptz,
+      raw_user_meta_data jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+    );
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as
@@ -26,15 +30,18 @@ async function database() {
     grant usage on schema storage to authenticated;
     grant all on storage.objects to authenticated;
   `)
-  for (const file of ['20261016090000_booking_requests.sql', '20261021100000_family_bookings.sql', '20261021120000_family_content.sql', '20261026190000_member_workflows.sql', '20261026191000_invitation_capacity.sql', '20261029160000_branch_managers.sql']) {
+  for (const file of ['20261016090000_booking_requests.sql', '20261021100000_family_bookings.sql', '20261021120000_family_content.sql', '20261026190000_member_workflows.sql', '20261026191000_invitation_capacity.sql', '20261029160000_branch_managers.sql', '20261201120000_member_access_approval.sql']) {
     await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'))
   }
   await db.exec(`
     insert into public.admin_allowlist values('admin@example.test');
-    insert into auth.users values
+    insert into auth.users(id,email,email_confirmed_at) values
       ('${admin}','admin@example.test',now()),
       ('${member}','member@example.test',now()),
       ('${other}','other@example.test',now());
+    update public.member_access_requests
+      set status='approved',approved_at=now()
+      where user_id in ('${member}','${other}');
     create or replace function public.family_today() returns date language sql stable as $$ select date '2026-10-21' $$;
     update public.house_settings set rate_cents=1000,transfer_instructions='Test bank instructions';
   `)
@@ -74,8 +81,59 @@ test('migration chain, verified admins and owner-only public RPCs', async () => 
     await assert.rejects(db.exec(`update public.site_owners set user_id='${member}'`), /permission denied/)
     await assert.rejects(db.exec(`select public.save_my_profile('Member','Test','helene')`), /branch_change_requires_admin/)
     await db.exec('reset role')
-    await db.exec(`update auth.users set email_confirmed_at=null where id='${member}'`)
-    await assert.rejects(submit(db), /verified_email_required/)
+    await db.exec(`update public.member_access_requests
+      set status='pending',approved_at=null,approved_by=null where user_id='${member}'`)
+    await assert.rejects(submit(db), /member_approval_required/)
+  } finally { await db.close() }
+})
+
+test('new accounts stay private until owner approval, then can receive roles separately', async () => {
+  const db = await database()
+  try {
+    await db.query(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+      values($1,'pending@example.test',now(),$2::jsonb)`, [
+      pending, JSON.stringify({ first_name: 'Pending', last_name: 'Member', branch: 'helene' }),
+    ])
+    assert.equal((await db.query(
+      'select status from public.member_access_requests where user_id=$1', [pending],
+    )).rows[0].status, 'pending')
+
+    await asUser(db, pending)
+    await db.exec('set role authenticated')
+    assert.equal((await db.query('select public.get_my_member_access_status() as status')).rows[0].status, 'pending')
+    assert.equal((await db.query('select public.is_verified_user() as approved')).rows[0].approved, false)
+    await assert.rejects(db.exec(`select public.submit_booking_request(
+      'Guest','Test','2026-11-20','2026-11-21',1,'12:00','12:00')`), /member_approval_required/)
+    await assert.rejects(db.exec('select * from public.member_access_requests'), /permission denied/)
+    await db.exec('reset role')
+
+    await asUser(db, member)
+    await assert.rejects(db.query('select * from public.owner_list_pending_member_access()'), /owner_required/)
+
+    await asUser(db, admin)
+    const pendingList = await db.query('select * from public.owner_list_pending_member_access()')
+    assert.equal(pendingList.rows.length, 1)
+    assert.equal(pendingList.rows[0].email, 'pending@example.test')
+    assert.equal(pendingList.rows[0].first_name, 'Pending')
+    const visibleMembers = await db.query('select * from public.get_management_members()')
+    assert.equal(visibleMembers.rows.some(row => row.user_id === pending), false)
+
+    await db.query('select public.owner_approve_member_access($1,$2)', [pending, 'Identité vérifiée en personne'])
+    await db.exec(`update auth.users set email_confirmed_at=null where id='${pending}'`)
+    await asUser(db, pending)
+    assert.equal((await db.query('select public.get_my_member_access_status() as status')).rows[0].status, 'approved')
+    assert.equal((await db.query('select public.is_verified_user() as approved')).rows[0].approved, true)
+    await db.query(`select public.save_my_profile('Pending','Member','helene')`)
+    assert.equal((await db.query('select public.is_site_owner() as owner')).rows[0].owner, false)
+
+    await asUser(db, admin)
+    await db.query('select public.set_general_administrator($1,true,$2)', [pending, 'Désignation après approbation'])
+    await asUser(db, pending)
+    assert.equal((await db.query('select public.is_site_owner() as owner')).rows[0].owner, true)
+    const history = await db.query(
+      `select reason from public.admin_history where entity='member_access_requests' and entity_id=$1`, [pending],
+    )
+    assert.equal(history.rows[0].reason, 'Identité vérifiée en personne')
   } finally { await db.close() }
 })
 
@@ -169,7 +227,7 @@ test('payment recap is queued J+1 with integer cents and waits for a validated r
   } finally { await db.close() }
 })
 
-test('private articles and documents require a confirmed email; only admins write', async () => {
+test('private articles and documents require approved membership; only admins write', async () => {
   const db = await database()
   try {
     await db.exec(`insert into public.family_articles(slug,title,body) values('test','Private','Private content');`)
@@ -178,7 +236,8 @@ test('private articles and documents require a confirmed email; only admins writ
     assert.equal((await db.query('select * from public.family_articles')).rows.length, 1)
     await assert.rejects(db.exec(`insert into public.family_articles(slug,title,body) values('bad','Bad','Bad')`), /row-level security/)
     await db.exec('reset role')
-    await db.exec(`update auth.users set email_confirmed_at=null where id='${member}'`)
+    await db.exec(`update public.member_access_requests
+      set status='pending',approved_at=null,approved_by=null where user_id='${member}'`)
     await db.exec('set role authenticated')
     assert.equal((await db.query('select * from public.family_articles')).rows.length, 0)
   } finally { await db.close() }
@@ -380,7 +439,8 @@ test('private guide and immutable audit require correct roles and do not log ban
     assert.ok((await db.query('select * from public.admin_history')).rows.length)
     await assert.rejects(db.exec('delete from public.admin_history'), /permission denied/)
     await db.exec('reset role')
-    await db.exec(`update auth.users set email_confirmed_at=null where id='${member}'`)
+    await db.exec(`update public.member_access_requests
+      set status='pending',approved_at=null,approved_by=null where user_id='${member}'`)
     await asUser(db, member)
     await db.exec('set role authenticated')
     assert.equal((await db.query('select * from public.practical_guides')).rows.length, 0)
@@ -406,7 +466,8 @@ test('branch manager assignment checks verified matching profiles, stale replace
     assert.equal(audit.reason, 'Remplacement explicite')
     await asUser(db, member)
     await db.query(`select public.set_branch_manager('helene',$1,$2,'Remplacement par responsable')`, [admin, other])
-    await db.exec(`update auth.users set email_confirmed_at=null where id='${other}'`)
+    await db.exec(`update public.member_access_requests
+      set status='pending',approved_at=null,approved_by=null where user_id='${other}'`)
     await assert.rejects(db.query(`select public.set_branch_manager('helene',$1,$2,'Compte non verifie')`, [other, admin]), /manager_branch_mismatch/)
   } finally { await db.close() }
 })
@@ -485,9 +546,10 @@ test('private manager directory excludes emails; anonymous API sees only approve
     await assert.rejects(db.exec('select * from public.get_branch_directory()'), /permission denied/)
     await assert.rejects(db.exec('select * from public.get_management_members()'), /permission denied/)
     await db.exec('reset role')
-    await db.exec(`update auth.users set email_confirmed_at=null where id='${other}'`)
+    await db.exec(`update public.member_access_requests
+      set status='pending',approved_at=null,approved_by=null where user_id='${other}'`)
     await asUser(db, other)
     await db.exec('set role authenticated')
-    await assert.rejects(db.exec('select * from public.get_branch_directory()'), /verified_email_required/)
+    await assert.rejects(db.exec('select * from public.get_branch_directory()'), /member_approval_required/)
   } finally { await db.close() }
 })

@@ -22,7 +22,6 @@ export default function Profile() {
   const navigate = useNavigate()
   const location = useLocation()
   const userId = session?.user.id
-  const verified = !!session?.user.email_confirmed_at
   const [loaded, setLoaded] = useState<{ userId: string; profile: MemberProfile | null } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -34,7 +33,7 @@ export default function Profile() {
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
-    if (!userId || !verified) return
+    if (!userId) return
     let active = true
     const metadata = session?.user.user_metadata
     getMyProfile(userId).then(profile => {
@@ -51,7 +50,7 @@ export default function Profile() {
     })
     return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, verified, reloadKey])
+  }, [userId, reloadKey])
 
   const profile = loaded && loaded.userId === userId ? loaded.profile : null
   const branchLocked = isBranch(profile?.branch)
@@ -91,9 +90,6 @@ export default function Profile() {
         <Link to="/connexion" className="rounded-xl bg-indigo-700 px-5 py-3 font-medium text-white shadow-sm hover:bg-indigo-800">Se connecter</Link>
       </section>
     )
-  }
-  if (!verified) {
-    return <p role="alert" className={alertClass}>Votre adresse e-mail doit &ecirc;tre confirm&eacute;e avant de compl&eacute;ter votre profil. Ouvrez le lien re&ccedil;u par e-mail.</p>
   }
   if (loadError) {
     return (

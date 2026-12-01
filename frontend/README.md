@@ -23,7 +23,7 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
 - `/activites` : public, liens vers la programmation officielle du cinéma Le
   Versailles et les promenades/RAVeL de Stavelot. Le cinéma bloque les iframes
   (`X-Frame-Options: SAMEORIGIN`) ; pas de proxy ni de copie des séances.
-- `/inscription`, `/connexion`, `/auth/callback` : inscription avec confirmation e-mail.
+- `/inscription`, `/connexion`, `/auth/callback` : inscription ouverte, puis approbation manuelle par un admin général avant tout accès membre.
 - `/mot-de-passe-oublie`, `/nouveau-mot-de-passe` : récupération et définition
   du mot de passe, avec vérification de session côté Supabase.
 - `/mes-sejours` : demandes personnelles, statuts, annulation et paiements.
@@ -34,8 +34,8 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
 - `/gestion` : réservé aux admins, priorités familiales, approbations, conflits,
   blocages, profils, tarif de virement et suivi des e-mails.
 - `/histoires`, `/histoires/:slug`, `/documents` : archives privées après import,
-  accessibles aux comptes à e-mail confirmé. Les fichiers sont dans Storage privé.
-- `/travaux` : informations visibles par les membres vérifiés, publiées et modifiées
+  accessibles aux comptes approuvés. Les fichiers sont dans Storage privé.
+- `/travaux` : informations visibles par les membres approuvés, publiées et modifiées
   par les administrateurs généraux.
 - `/propositions` : assemblée générale, décompte, archives et dépôt d'idées pour l'AG, visibles par leur auteur et les
   administrateurs généraux uniquement ; aucun e-mail n'est envoyé.
@@ -65,7 +65,7 @@ La liste des membres gère séparément les rôles cumulatifs ; les sections de
 correction des profils et d'e-mails sont réservées aux admins généraux.
 Contacts publics : `public_contacts`, alimenté par SQL de confiance avec les
 coordonnées autorisées, jamais par une lecture publique des comptes Auth.
-Les responsables sont chargés via `get_branch_directory` pour les sessions vérifiées.
+Les responsables sont chargés via `get_branch_directory` pour les comptes approuvés.
 
 La base et les fonctions serveur font autorité : masquer un bouton n'est pas une
 autorisation. Voir [les règles de réservation](../docs/reservation.md) et
@@ -100,16 +100,21 @@ d'exécution Worker ne les remplacent pas.
 admins et jobs, validation, puis publication frontend. Un push n'applique pas les
 migrations et ne configure pas Resend.
 
-`VITE_AUTH_EMAILS_ENABLED` vaut `false` par défaut : les nouveaux envois de
-confirmation d'inscription et de récupération sont bloqués dans l'interface,
-avec un avertissement explicite. Les connexions existantes et les liens déjà
-reçus restent utilisables. Passer à `true` **seulement après** configuration et
-validation réelle du SMTP Supabase et des URL de redirection, puis reconstruire.
-Ce drapeau public ne protège pas les API Auth : la configuration Auth serveur
-reste obligatoire. Les invitations actuelles sont enregistrées sans envoi, même
-avec ce drapeau ; elles fournissent le lien public d'inscription et réservent
-les droits serveur, pas de lien d'authentification.
+`VITE_AUTH_EMAILS_ENABLED` vaut `false` par défaut et bloque les e-mails de
+récupération de mot de passe. L'inscription n'envoie pas de message : le nouvel
+utilisateur crée un compte en attente, puis un admin général approuve son accès
+depuis Gestion. Cette approbation ne donne aucun rôle admin ; celui-ci est attribué
+séparément après approbation.
 
-Vérifier accueil, accès direct/actualisation des routes, inscription, e-mail confirmé,
-droits d'accès et réservations sur l'URL publique. Les nouveaux parcours ne sont
+Dans Supabase Auth, activer les inscriptions par e-mail et désactiver
+**Confirm email** pour ce parcours sans SMTP. L'approbation manuelle devient alors
+le contrôle d'accès ; vérifier l'identité du membre hors bande avant de l'approuver.
+Les comptes en attente sont bloqués par les règles serveur/RLS. La récupération de
+mot de passe par e-mail reste désactivée jusqu'à la configuration et à la validation
+réelle du SMTP et des URL de redirection. Le drapeau `VITE_` ne protège pas les API
+Auth : la configuration Auth serveur reste obligatoire. Les invitations sont
+enregistrées sans envoi; elles ne créent pas elles-mêmes de compte.
+
+Vérifier accueil, accès direct/actualisation des routes, inscription, approbation
+manuelle, droits d'accès et réservations sur l'URL publique. Les nouveaux parcours ne sont
 pas déclarés opérationnels en production par la seule réussite du build local.

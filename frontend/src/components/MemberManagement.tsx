@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { getHistory, getMemberManagement, workflowAction } from '../lib/memberWorkflows'
-import type { Administrator, HistoryEntry, Invitation } from '../lib/memberWorkflows'
+import { getHistory, getMemberManagement, getPendingMemberAccess, workflowAction } from '../lib/memberWorkflows'
+import type { Administrator, HistoryEntry, Invitation, PendingMemberAccess } from '../lib/memberWorkflows'
 import MemberRoles from './MemberRoles'
 import { notifyRoleChange } from '../lib/management'
 import type { ManagedMember } from '../lib/management'
@@ -11,7 +11,7 @@ const input = 'rounded-xl border border-slate-400 bg-white p-3'
 const entities: Record<string, string> = {
   booking_requests: 'Séjours et paiements', occupied_periods: 'Occupations et blocages',
   house_settings: 'Paramètres', family_priorities: 'Priorités', member_profiles: 'Profils',
-  member_invitations: 'Invitations', site_owners: 'Administrateurs',
+  member_invitations: 'Invitations', member_access_requests: 'Approbations de comptes', site_owners: 'Administrateurs',
   branch_managers: 'Responsables de branche',
 }
 
@@ -29,34 +29,56 @@ export default function MemberManagement({ revision, generalAdmin, onRolesChange
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [members, setMembers] = useState<ManagedMember[]>([])
+  const [pendingMembers, setPendingMembers] = useState<PendingMemberAccess[]>([])
+  const [reviewingUserId, setReviewingUserId] = useState<string | null>(null)
+  const [approvalReason, setApprovalReason] = useState('')
   const reload = useCallback(async () => {
-    const [management, history] = await Promise.all([getMemberManagement(), getHistory(page, entity)])
+    const [management, history, pending] = await Promise.all([
+      getMemberManagement(), getHistory(page, entity),
+      generalAdmin ? getPendingMemberAccess() : Promise.resolve([] as PendingMemberAccess[]),
+    ])
     setAdministrators(management.administrators)
     setMembers(management.members)
     setInvitations(management.invitations)
     setEntries(history.entries)
     setHasMore(history.hasMore)
-  }, [page, entity])
+    setPendingMembers(pending)
+  }, [page, entity, generalAdmin])
   useEffect(() => {
     let active = true
     void Promise.resolve().then(reload).catch(e => { if (active) setError(e instanceof Error ? e.message : 'Chargement impossible.') })
     return () => { active = false }
   }, [reload, revision])
-  async function perform(name: string, args: Record<string, string>, message: string) {
-    if (busy) return
+  async function perform(name: string, args: Record<string, string>, message: string): Promise<boolean> {
+    if (busy) return false
     setBusy(true); setError(null); setNotice(null)
     try {
       await workflowAction(name, args)
       await reload()
       setNotice(message)
-    } catch (e) { setError(e instanceof Error ? e.message : 'Action impossible.') }
+      return true
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Action impossible.')
+      return false
+    }
     finally { setBusy(false) }
+  }
+  async function approveAccess(event: SubmitEvent<HTMLFormElement>, member: PendingMemberAccess) {
+    event.preventDefault()
+    if (await perform('owner_approve_member_access', {
+      p_user_id: member.user_id, p_reason: approvalReason.trim(),
+    }, 'Accès approuvé. Le compte pourra maintenant compléter son profil.')) {
+      setReviewingUserId(null)
+      setApprovalReason('')
+    }
   }
   async function invite(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (role === 'admin' && !window.confirm('Réserver une place admin général pour cette adresse ? Si son compte est déjà vérifié, les droits sont attribués immédiatement.')) return
+    if (role === 'admin' && !window.confirm('Réserver une place admin général pour cette adresse ? Si son compte existe déjà, les droits sont attribués immédiatement.')) return
     await perform('owner_invite_member', { p_email: email.trim(), p_role: role, p_reason: invitationReason.trim() },
-      'Invitation enregistrée. Aucun e-mail envoyé. Pour un compte déjà vérifié, les droits demandés sont appliqués immédiatement.')
+      role === 'admin'
+        ? 'Invitation admin enregistrée. Aucun e-mail envoyé. Pour un compte déjà créé, les droits sont appliqués immédiatement.'
+        : 'Invitation enregistrée. Aucun e-mail envoyé. La personne devra créer un compte et faire approuver son accès membre.')
   }
   async function copyLink() {
     setError(null); setNotice(null)
@@ -76,6 +98,24 @@ export default function MemberManagement({ revision, generalAdmin, onRolesChange
       {notice && <p role="status" className="text-green-900">{notice}</p>}
       <p>Deux administrateurs généraux maximum, invitations admin en attente comprises, et trois places de responsable de branche. Aucun droit ne peut être choisi par un nouvel inscrit.</p>
       <ul>{administrators.map(admin => <li key={admin.user_id}>{admin.email} — administrateur</li>)}</ul>
+      {generalAdmin && <section className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+        <h3 className="font-semibold">Comptes en attente de validation</h3>
+        <p className="text-sm">Valider un compte ouvre l’accès membre, sans attribuer de rôle administrateur. Les renseignements ci-dessous ont été fournis à l’inscription.</p>
+        {pendingMembers.length === 0 && <p>Aucun compte en attente.</p>}
+        <ul className="space-y-4">{pendingMembers.map(member => <li key={member.user_id} className="border-t border-amber-200 pt-3">
+          <p className="break-all font-medium">{member.first_name} {member.last_name} · {member.email}</p>
+          <p className="text-sm">Branche déclarée : {member.branch ?? 'À préciser'} · Demande du {new Date(member.requested_at).toLocaleString('fr-BE')}</p>
+          {reviewingUserId === member.user_id ? (
+            <form onSubmit={event => void approveAccess(event, member)} className="mt-3 space-y-2">
+              <label className="block">Motif de validation<textarea required maxLength={500} value={approvalReason}
+                onChange={event => setApprovalReason(event.target.value)} className="mt-1 block w-full rounded border p-3" /></label>
+              <button disabled={busy || !approvalReason.trim()} className={button}>Approuver l’accès membre</button>
+              <button type="button" disabled={busy} className="ml-3 underline" onClick={() => setReviewingUserId(null)}>Annuler</button>
+            </form>
+          ) : <button disabled={busy} className="mt-2 text-indigo-800 underline"
+            onClick={() => { setReviewingUserId(member.user_id); setApprovalReason('') }}>Valider ce compte</button>}
+        </li>)}</ul>
+      </section>}
       <form onSubmit={invite} className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1">Adresse e-mail
           <input required type="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} className={input} />
@@ -90,12 +130,12 @@ export default function MemberManagement({ revision, generalAdmin, onRolesChange
         </label>}
         <button disabled={busy} className={button}>Enregistrer l’invitation</button>
       </form>
-      <p className="rounded bg-amber-50 p-3">Envois d’invitations désactivés en attendant le SMTP. L’invitation réserve les droits associés à cette adresse, mais ne crée pas de compte et n’envoie aucun message.</p>
+      <p className="rounded bg-amber-50 p-3">Aucun e-mail d’invitation n’est envoyé et cette action ne crée pas de compte. Une invitation admin réserve une place et attribue le rôle à l’adresse invitée ; une invitation membre ne remplace pas l’approbation manuelle de l’accès.</p>
       <p className="break-all">Lien public : {window.location.origin}/inscription</p>
       <button className={button} onClick={() => void copyLink()}>Copier le lien d’inscription</button>
-      <p className="text-sm">La personne doit utiliser exactement l’adresse invitée, confirmer son e-mail et compléter son profil. Les autres membres peuvent aussi s’inscrire librement. Les inscriptions nécessitent un SMTP opérationnel pour recevoir leur confirmation.</p>
+      <p className="text-sm">La personne doit utiliser exactement l’adresse invitée et créer son compte. Pour le parcours validation avant admin, partagez le lien public ; approuvez ensuite le compte dans cette page et attribuez le rôle séparément. Une invitation admin explicite réserve directement le rôle pour cette adresse.</p>
       <ul className="space-y-3">{invitations.map(invitation => <li key={invitation.id} className="border-t pt-3">
-        <p>{invitation.email} · {invitation.role === 'admin' ? 'Administrateur' : 'Membre'} · {invitation.cancelled_at ? 'Annulée' : invitation.accepted_at ? 'Compte vérifié' : 'En attente de compte vérifié — aucun e-mail envoyé'}</p>
+        <p>{invitation.email} · {invitation.role === 'admin' ? 'Administrateur' : 'Membre'} · {invitation.cancelled_at ? 'Annulée' : invitation.accepted_at ? 'Compte créé' : 'En attente de création du compte — aucun e-mail envoyé'}</p>
         {!invitation.cancelled_at && !invitation.accepted_at && <button disabled={busy} className="text-red-800 underline"
           onClick={() => {
             if (window.confirm('Annuler cette invitation et libérer sa place administrateur éventuelle ?'))

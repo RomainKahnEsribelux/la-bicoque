@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import FamilyBanner from './FamilyBanner'
 import { canManageBookings } from '../lib/management'
 import { useEffect } from 'react'
+import { getMyMemberAccessStatus } from '../lib/memberAccess'
 
 export default function Layout() {
   const { session, loading, error: authError } = useAuth()
@@ -12,18 +13,38 @@ export default function Layout() {
   const [error, setError] = useState<string | null>(null)
   const [year] = useState(() => new Date().getFullYear())
   const [ownerId, setOwnerId] = useState<string | null>(null)
+  const [approvedUserId, setApprovedUserId] = useState<string | null>(null)
   useEffect(() => {
-    if (!session?.user.email_confirmed_at) return
+    const userId = session?.user.id
+    if (!userId) return
     let active = true
-    const userId = session.user.id
-    const refresh = () => {
-      void canManageBookings().then(owner => { if (active) setOwnerId(owner ? userId : null) })
-        .catch(() => { if (active) setError('Impossible de vérifier les droits de gestion. Réessaie en rechargeant la page.') })
+    let refresh = () => {}
+    void getMyMemberAccessStatus().then(status => {
+      if (!active) return
+      if (status !== 'approved') {
+        setOwnerId(null)
+        setApprovedUserId(null)
+        return
+      }
+      setApprovedUserId(userId)
+      refresh = () => {
+        void canManageBookings().then(owner => { if (active) setOwnerId(owner ? userId : null) })
+          .catch(() => { if (active) setError('Impossible de vérifier les droits de gestion. Réessaie en rechargeant la page.') })
+      }
+      refresh()
+      window.addEventListener('management-roles-changed', refresh)
+    }).catch(() => {
+      if (active) {
+        setOwnerId(null)
+        setApprovedUserId(null)
+        setError('Impossible de vérifier l’approbation du compte. Réessaie en rechargeant la page.')
+      }
+    })
+    return () => {
+      active = false
+      window.removeEventListener('management-roles-changed', refresh)
     }
-    refresh()
-    window.addEventListener('management-roles-changed', refresh)
-    return () => { active = false; window.removeEventListener('management-roles-changed', refresh) }
-  }, [session?.user.id, session?.user.email_confirmed_at])
+  }, [session?.user.id])
 
   async function signOut() {
     if (!supabase || signingOut) return
@@ -51,7 +72,7 @@ export default function Layout() {
             <Link to="/propositions" className="site-nav-link">Assemblée générale</Link>
             <Link to="/contact" className="site-nav-link">Contact</Link>
             <Link to="/activites" className="site-nav-link">Activités</Link>
-            {!loading && !authError && (session
+            {!loading && !authError && (session && approvedUserId === session.user.id
               ? <>
                   <Link to="/histoires" className="site-nav-link">Histoires</Link>
                   <Link to="/documents" className="site-nav-link">Documents</Link>
@@ -63,7 +84,14 @@ export default function Layout() {
                     {signingOut ? 'D\u00e9connexion...' : 'Se d\u00e9connecter'}
                   </button>
                 </>
-              : <><Link to="/connexion" className="site-nav-link">Connexion</Link>
+              : session
+                ? <>
+                    <span className="site-nav-link">Compte en attente de validation</span>
+                    <button type="button" onClick={signOut} disabled={signingOut} className="site-nav-link disabled:opacity-60">
+                      {signingOut ? 'D\u00e9connexion...' : 'Se d\u00e9connecter'}
+                    </button>
+                  </>
+                : <><Link to="/connexion" className="site-nav-link">Connexion</Link>
                   <Link to="/inscription" className="site-nav-link">Créer un compte</Link></>)}
           </div>
         </nav>

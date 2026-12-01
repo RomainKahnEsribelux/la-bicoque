@@ -66,6 +66,9 @@ export function getBookingErrorMessage(error: { message: string; code?: string }
     profile_required: 'Complète ton profil et ta branche avant de demander un séjour.',
     priority_not_configured: 'Un admin doit définir la branche prioritaire de cette année familiale.',
     verified_email_required: 'Confirme ton adresse e-mail avant de continuer.',
+    member_approval_required: 'Ton compte est en attente d’approbation par le propriétaire.',
+    member_approval_not_pending: 'Ce compte n’est plus en attente d’approbation. Actualise la page.',
+    invalid_member: 'Le compte sélectionné est invalide.',
     house_capacity_fixed_at_30: 'La capacité maximale est de 30 personnes.',
     invalid_rate: 'Indique un tarif positif par personne et par nuit.',
     booking_rate_already_validated: 'Le tarif de ce séjour a déjà été validé ou le séjour n’est pas confirmé.',
@@ -79,11 +82,11 @@ export function getBookingErrorMessage(error: { message: string; code?: string }
     already_administrator: 'Ce compte est déjà administrateur.',
     invitation_not_cancellable: 'Cette invitation a déjà été acceptée ou annulée.',
     manager_required: 'Cette action est réservée aux administrateurs généraux et responsables des réservations.',
-    manager_branch_mismatch: 'Le responsable doit avoir un profil complet et une adresse confirmée, et appartenir à cette branche.',
+    manager_branch_mismatch: 'Le responsable doit avoir un profil complet, un accès approuvé et appartenir à cette branche.',
     remove_manager_before_branch_change: 'Retire ou transfère la responsabilité de branche avant de corriger ce profil.',
     role_assignment_changed: 'Les rôles ont changé. Actualise la liste puis confirme à nouveau.',
     last_administrator_required: 'Impossible de retirer le dernier administrateur général.',
-    verified_member_required: 'Choisis un membre ayant confirmé son adresse e-mail.',
+    verified_member_required: 'Choisis un membre dont l’accès a été approuvé.',
   }
 
   if (error.message.includes('account_email_required')) {

@@ -5,7 +5,6 @@ import { useAuth } from '../auth/AuthContext'
 import { supabase } from '../lib/supabase'
 import { BRANCHES, NAME_MAX_LENGTH, isBranch } from '../lib/profiles'
 import type { Branch } from '../lib/profiles'
-import { authEmailsEnabled, authEmailUnavailable } from '../lib/authEmails'
 
 const PASSWORD_MIN_LENGTH = 8
 const inputClass = 'w-full rounded-xl border border-slate-400 bg-white p-3'
@@ -34,12 +33,11 @@ export default function Signup() {
   const [branch, setBranch] = useState<Branch | ''>('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<'verify' | 'session' | null>(null)
+  const [result, setResult] = useState<'pending' | 'confirmation' | null>(null)
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || submitting) return
-    if (!authEmailsEnabled) return setError(authEmailUnavailable)
     const first = firstName.trim()
     const last = lastName.trim()
     if (!first || !last) return setError('Indiquez votre pr\u00e9nom et votre nom.')
@@ -58,9 +56,11 @@ export default function Signup() {
       })
       if (signUpError) {
         setError(getSignupErrorMessage(signUpError))
+      } else if (data.user?.identities?.length === 0) {
+        setError('Cette adresse ne peut pas être inscrite. Vérifiez-la ou contactez le propriétaire.')
       } else {
         setPassword('')
-        setResult(data.session ? 'session' : 'verify')
+        setResult(data.session ? 'pending' : 'confirmation')
       }
     } catch {
       setError('Le service d\u2019inscription est inaccessible. V\u00e9rifiez votre connexion et r\u00e9essayez.')
@@ -73,22 +73,20 @@ export default function Signup() {
     return (
       <section className={cardClass} aria-live="polite">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">La bicoque</p>
-        <h1 className="mb-4 text-3xl font-semibold">{result === 'verify' ? 'V\u00e9rifiez vos e-mails' : 'Compte cr\u00e9\u00e9'}</h1>
-        {result === 'verify' ? (
+        <h1 className="mb-4 text-3xl font-semibold">{result === 'pending' ? 'Compte créé — validation requise' : 'Confirmation e-mail encore activée'}</h1>
+        {result === 'confirmation' ? (
           <div className="space-y-3 leading-relaxed text-slate-600">
             <p>
-              Si l&apos;adresse <strong>{email.trim()}</strong> peut &ecirc;tre inscrite, un e-mail de confirmation vient d&apos;y &ecirc;tre envoy&eacute;.
-              Ouvrez le lien qu&apos;il contient pour activer votre compte.
+              Supabase n&apos;a pas ouvert de session après l&apos;inscription : la confirmation par e-mail est encore exigée dans les paramètres Auth du projet.
             </p>
             <p>
-              Une fois l&apos;adresse confirm&eacute;e, vous pourrez v&eacute;rifier et compl&eacute;ter votre profil (pr&eacute;nom, nom et branche) sur la page profil.
+              Pour le parcours prévu, le propriétaire doit désactiver « Confirm email » dans Supabase Auth. Aucun e-mail de confirmation ne sera envoyé.
             </p>
-            <p className="text-sm">Rien re&ccedil;u ? V&eacute;rifiez vos courriers ind&eacute;sirables, ou patientez quelques minutes avant de r&eacute;essayer.</p>
           </div>
         ) : (
           <div className="space-y-4 leading-relaxed text-slate-600">
-            <p>Votre compte est cr&eacute;&eacute; et vous &ecirc;tes connect&eacute;. Compl&eacute;tez maintenant votre profil.</p>
-            <Link to="/profil" className="inline-block rounded-xl bg-indigo-700 px-5 py-3 font-medium text-white shadow-sm hover:bg-indigo-800">Compl&eacute;ter mon profil</Link>
+            <p>Votre demande d’accès est enregistrée. Un administrateur doit approuver votre compte avant que vous puissiez accéder aux espaces membres.</p>
+            <p>Cette validation ne donne pas de rôle administrateur. Celui-ci pourra être attribué séparément après approbation.</p>
           </div>
         )}
         <p className="mt-6 text-sm text-slate-600">
@@ -103,9 +101,8 @@ export default function Signup() {
       <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">La bicoque</p>
       <h1 className="mb-4 text-3xl font-semibold">Cr&eacute;er un compte</h1>
       <p className="mb-6 leading-relaxed text-slate-600">
-        Inscrivez-vous pour demander une r&eacute;servation. La confirmation de l’adresse e-mail est obligatoire.
+        Créez un compte avec une adresse e-mail. Le propriétaire devra valider votre accès avant que vous puissiez consulter les espaces membres.
       </p>
-      {!authEmailsEnabled && <p role="status" className="mb-5 rounded bg-amber-50 p-4">{authEmailUnavailable}</p>}
       {authError && <p role="alert" className="mb-6 text-red-700">{authError}</p>}
       {session && (
         <p role="status" className="mb-6 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">
@@ -147,7 +144,7 @@ export default function Signup() {
           <p id="signup-password-help" className="mt-1 text-sm text-slate-500">Au moins {PASSWORD_MIN_LENGTH} caract&egrave;res.</p>
         </div>
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        <button type="submit" disabled={submitting || !supabase || !authEmailsEnabled} className="w-full rounded-xl bg-indigo-700 p-3 font-medium text-white shadow-sm hover:bg-indigo-800 disabled:opacity-60">
+        <button type="submit" disabled={submitting || !supabase} className="w-full rounded-xl bg-indigo-700 p-3 font-medium text-white shadow-sm hover:bg-indigo-800 disabled:opacity-60">
           {submitting ? 'Inscription en cours...' : 'Cr\u00e9er mon compte'}
         </button>
       </form>
