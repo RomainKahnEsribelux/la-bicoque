@@ -22,7 +22,7 @@ export function FamilyDocumentsList({ assemblyOnly = false, articleId }: { assem
   useEffect(() => {
     let active = true
     void getFamilyDocuments(articleId ? { articleId } : assemblyOnly ? 'assembly' : 'general')
-      .then(items => { if (active) setDocuments(assemblyOnly ? items.filter(item => !isImageDocument(item)) : items) })
+      .then(items => { if (active) setDocuments(assemblyOnly || articleId ? items.filter(item => !isImageDocument(item)) : items) })
       .catch(loadError => {
         if (active) setError(loadError instanceof Error ? loadError.message : 'Impossible de charger les documents.')
       })

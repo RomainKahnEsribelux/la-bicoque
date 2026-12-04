@@ -3,13 +3,17 @@ import { ContentCard, ContentMessage } from './ContentPage'
 import { getFamilyDocuments, getFamilyDocumentUrl, isImageDocument } from '../lib/familyContent'
 import type { FamilyDocument } from '../lib/familyContent'
 
-export default function ArchivePhotos({ section, title }: { section: 'works' | 'assembly'; title: string }) {
+type ArchivePhotosProps =
+  | { section: 'works' | 'assembly'; articleId?: never; title: string }
+  | { section?: never; articleId: string; title: string }
+
+export default function ArchivePhotos({ section, articleId, title }: ArchivePhotosProps) {
   const [photos, setPhotos] = useState<{ document: FamilyDocument; url: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let active = true
-    void getFamilyDocuments(section)
+    void getFamilyDocuments(articleId !== undefined ? { articleId } : section)
       .then(items => Promise.all(items.filter(isImageDocument).map(async document => ({
         document, url: await getFamilyDocumentUrl(document.storage_path, 3600),
       }))))
@@ -17,7 +21,9 @@ export default function ArchivePhotos({ section, title }: { section: 'works' | '
       .catch(() => { if (active) setError('Impossible de charger les photos. Réessayez plus tard.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [section])
+  }, [section, articleId])
+
+  if (articleId && !loading && !error && photos.length === 0) return null
 
   return <section className="mt-8">
     <h2 className="mb-4 text-2xl font-semibold">{title}</h2>
