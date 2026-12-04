@@ -55,11 +55,16 @@ export async function getFamilyArticle(slug: string): Promise<FamilyArticle | nu
   return data
 }
 
-export async function getFamilyDocuments(section?: 'assembly' | 'works'): Promise<FamilyDocument[]> {
+export async function getFamilyDocuments(section: 'general' | 'assembly' | 'works'): Promise<FamilyDocument[]> {
   let query = client()
     .from('family_documents')
     .select('id, title, storage_path, year, mime_type, article_id')
-  if (section) query = query.like('storage_path', section === 'assembly' ? 'documents/assemblees/%' : 'documents/travaux/%')
+  if (section === 'general') {
+    query = query.not('storage_path', 'like', 'documents/assemblees/%')
+      .not('storage_path', 'like', 'documents/travaux/%')
+  } else {
+    query = query.like('storage_path', section === 'assembly' ? 'documents/assemblees/%' : 'documents/travaux/%')
+  }
   const { data, error } = await query
     .order('year', { ascending: false, nullsFirst: false })
     .order('title', { ascending: true })
