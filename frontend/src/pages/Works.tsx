@@ -4,6 +4,9 @@ import { ContentCard, ContentMessage, ContentPage } from '../components/ContentP
 import { getCapabilities } from '../lib/management'
 import { getHouseWorks, saveHouseWork } from '../lib/houseUpdates'
 import type { HouseWork } from '../lib/houseUpdates'
+import ArchivePhotos from '../components/ArchivePhotos'
+import SmallWorks from '../components/SmallWorks'
+import WorkIdeas from '../components/WorkIdeas'
 
 export default function Works() {
   const [works, setWorks] = useState<HouseWork[]>([])
@@ -47,6 +50,9 @@ export default function Works() {
       <p className="mt-3 text-sm text-slate-500">Mis à jour le {new Date(work.updated_at).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}</p>
       {admin && <button className="mt-3 underline" type="button" onClick={() => { setEditing(work.id); setTitle(work.title); setBody(work.body); setError(null) }}>Modifier</button>}
     </ContentCard>)}</div>
+    <ArchivePhotos section="works" title="Photos des travaux" />
+    <SmallWorks admin={admin} />
+    <WorkIdeas admin={admin} />
     {admin && <section className="mt-8"><ContentCard>
       <h2 className="mb-4 text-xl font-semibold">{editing ? 'Modifier les informations' : 'Ajouter des informations'}</h2>
       <form onSubmit={event => void save(event)} className="space-y-4">

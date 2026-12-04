@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import SmallWorks from '../components/SmallWorks'
 import houseArchivePhoto from '../assets/bicoque-summer-2019.jpg'
 import painterlyHousePhoto from '../assets/bicoque-2019-painterly.jpg'
 import houseWorksPhoto from '../assets/bicoque-works-2008.jpg'
@@ -38,13 +39,10 @@ export default function Home() {
           <p className="house-eyebrow">Le quotidien</p>
           <h2>La maison, au fil des jours</h2>
           <p>Travaux en cours, idées pour l’assemblée ou activités : suivez ce qui se prépare à la maison.</p>
-          <div className="house-links">
-            <Link to="/travaux">Travaux en cours</Link>
-            <Link to="/propositions">Idées pour l’assemblée</Link>
-            <Link to="/activites">Activités</Link>
-          </div>
         </article>
       </div>
+
+      <SmallWorks home />
 
       <section className="house-story">
         <div className="house-story-copy">

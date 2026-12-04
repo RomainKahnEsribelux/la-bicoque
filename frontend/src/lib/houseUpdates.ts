@@ -2,6 +2,8 @@ import { supabase } from './supabase'
 
 export type HouseWork = { id: string; title: string; body: string; updated_at: string }
 export type AssemblyProposal = { id: string; author_id: string; title: string; body: string; created_at: string }
+export type SmallWork = { id: string; title: string; body: string; is_example: boolean }
+export type WorkIdea = { id: string; author_id: string; body: string; created_at: string }
 
 function client() {
   if (!supabase) throw new Error('Le service est indisponible. Réessayez plus tard.')
@@ -35,5 +37,40 @@ export async function submitAssemblyProposal(title: string, body: string): Promi
   const { data, error } = await client().from('assembly_proposals')
     .insert({ title: title.trim(), body: body.trim() }).select('id,author_id,title,body,created_at').single()
   if (error) throw new Error('Impossible d’envoyer la proposition. Vérifiez votre connexion et réessayez.')
+  return data
+}
+
+export async function getSmallWorks(): Promise<SmallWork[]> {
+  const { data, error } = await client().from('small_works')
+    .select('id,title,body,is_example').order('created_at').order('id').returns<SmallWork[]>()
+  if (error) throw new Error('Impossible de charger les petits travaux. Réessayez plus tard.')
+  return data
+}
+
+export async function saveSmallWork(id: string | null, title: string, body: string): Promise<SmallWork> {
+  const values = { title: title.trim(), body: body.trim() }
+  const result = id
+    ? await client().from('small_works').update(values).eq('id', id).select('id,title,body,is_example').single()
+    : await client().from('small_works').insert(values).select('id,title,body,is_example').single()
+  if (result.error) throw new Error('Impossible d’enregistrer ce petit travail. Vérifiez vos droits et réessayez.')
+  return result.data
+}
+
+export async function deleteSmallWork(id: string): Promise<void> {
+  const { data, error } = await client().from('small_works').delete().eq('id', id).select('id').single()
+  if (error || !data) throw new Error('Impossible de retirer ce petit travail. Vérifiez vos droits et réessayez.')
+}
+
+export async function getWorkIdeas(): Promise<WorkIdea[]> {
+  const { data, error } = await client().from('work_ideas')
+    .select('id,author_id,body,created_at').order('created_at', { ascending: false }).returns<WorkIdea[]>()
+  if (error) throw new Error('Impossible de charger les idées de travaux. Réessayez plus tard.')
+  return data
+}
+
+export async function submitWorkIdea(body: string): Promise<WorkIdea> {
+  const { data, error } = await client().from('work_ideas')
+    .insert({ body: body.trim() }).select('id,author_id,body,created_at').single()
+  if (error) throw new Error('Impossible d’envoyer votre idée. Vérifiez votre connexion et réessayez.')
   return data
 }

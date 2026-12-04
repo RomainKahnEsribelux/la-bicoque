@@ -7,6 +7,9 @@ import { canManageBookings } from '../lib/management'
 import { useEffect } from 'react'
 import { getMyMemberAccessStatus } from '../lib/memberAccess'
 
+const hasLocalArchivePreview = import.meta.env.DEV
+  && Object.keys(import.meta.glob('../pages/ArchivePreview.local.tsx')).length > 0
+
 export default function Layout() {
   const { session, loading, error: authError } = useAuth()
   const [signingOut, setSigningOut] = useState(false)
@@ -71,8 +74,8 @@ export default function Layout() {
           <div className="flex flex-wrap items-center gap-4 sm:gap-7">
             <Link to="/" className="site-nav-link">La maison</Link>
             <Link to="/reservation" className="site-nav-link">Réservation</Link>
-            <Link to="/travaux" className="site-nav-link">Travaux en cours</Link>
-            <Link to="/propositions" className="site-nav-link">Assemblée générale</Link>
+            <Link to={hasLocalArchivePreview ? '/apercu-archives?rubrique=travaux' : '/travaux'} className="site-nav-link">Travaux en cours</Link>
+            <Link to={hasLocalArchivePreview ? '/apercu-archives?rubrique=assemblee' : '/propositions'} className="site-nav-link">Assemblée générale</Link>
             <Link to="/contact" className="site-nav-link">Contact</Link>
             <Link to="/activites" className="site-nav-link">Activités</Link>
             <Link to="/histoires" className="site-nav-link">Histoires</Link>

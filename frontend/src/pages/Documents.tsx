@@ -21,8 +21,8 @@ export function FamilyDocumentsList({ assemblyOnly = false }: { assemblyOnly?: b
 
   useEffect(() => {
     let active = true
-    void getFamilyDocuments(assemblyOnly)
-      .then(items => { if (active) setDocuments(items) })
+    void getFamilyDocuments(assemblyOnly ? 'assembly' : undefined)
+      .then(items => { if (active) setDocuments(assemblyOnly ? items.filter(item => !isImageDocument(item)) : items) })
       .catch(loadError => {
         if (active) setError(loadError instanceof Error ? loadError.message : 'Impossible de charger les documents.')
       })

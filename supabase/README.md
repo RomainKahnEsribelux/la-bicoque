@@ -45,6 +45,13 @@ auteur et les admins généraux uniquement ; elle ne déclenche aucun e-mail. Un
 push frontend ne crée pas ces tables. Vérifier la migration et les droits en
 production avant de publier le frontend correspondant.
 
+La migration `20261204110000_small_works.sql` ajoute une liste de petits travaux
+lisible publiquement et modifiable uniquement par les admins généraux. Les
+quatre exemples initiaux sont marqués fictifs. Les idées soumises depuis Travaux
+sont privées : seuls leur auteur et les admins généraux les voient ; aucun e-mail
+n'est envoyé. Cette migration est installée via MCP sous la version serveur
+`20261204092909` (`small_works_and_private_ideas`).
+
 La migration `20261201120000_member_access_approval.sql` conserve l'accès des
 membres déjà confirmés et crée une demande en attente pour chaque nouveau compte.
 Seuls les admins généraux voient et approuvent ces demandes. Elle est installée

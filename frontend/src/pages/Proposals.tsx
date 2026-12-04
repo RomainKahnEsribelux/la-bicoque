@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { ComponentType, FormEvent } from 'react'
 import { ContentCard, ContentMessage, ContentPage } from '../components/ContentPage'
+import AssemblyCountdown from '../components/AssemblyCountdown'
+import ArchivePhotos from '../components/ArchivePhotos'
 import { useAuth } from '../auth/AuthContext'
 import { getCapabilities, getManagementMembers } from '../lib/management'
 import type { ManagedMember } from '../lib/management'
 import { getAssemblyProposals, submitAssemblyProposal } from '../lib/houseUpdates'
 import type { AssemblyProposal } from '../lib/houseUpdates'
-import { assemblyCountdown } from '../lib/assembly'
 import { FamilyDocumentsList } from './Documents'
 
 const localAssemblyModules = import.meta.env.DEV
@@ -26,14 +27,6 @@ export default function Proposals() {
   const [success, setSuccess] = useState(false)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
-  const [now, setNow] = useState(() => new Date())
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1_000)
-    return () => window.clearInterval(timer)
-  }, [])
-  const countdown = assemblyCountdown(now)
-
   useEffect(() => {
     let active = true
     async function load() {
@@ -60,23 +53,7 @@ export default function Proposals() {
   }
 
   return <ContentPage eyebrow="La vie de la maison" title="Assemblée générale">
-    <section className="mb-10">
-      <p className="house-eyebrow">À noter dans vos agendas</p>
-      <h2 className="mt-2 text-2xl font-semibold">Assemblée générale 2027</h2>
-      <p className="mt-2 text-slate-600">Week-end des 25 et 26 septembre 2027</p>
-      {typeof countdown === 'string'
-        ? <p className="assembly-count">{countdown}</p>
-        : <dl className="assembly-countdown" aria-label="Temps restant avant le week-end">
-            {([
-              ['Mois', countdown.months],
-              ['Jours', countdown.days],
-              ['Heures', countdown.hours],
-            ] as const).map(([label, value]) => <div key={label}>
-              <dt>{label}</dt><dd>{String(value).padStart(2, '0')}</dd>
-            </div>)}
-          </dl>}
-      <p className="assembly-caption">Décompte jusqu’au début du week-end ; jour et horaire de l’AG à confirmer.</p>
-    </section>
+    <AssemblyCountdown />
     <section>
     <h2 className="mb-2 text-2xl font-semibold">Propositions</h2>
     <p className="mb-4 text-slate-600">Une idée ou un sujet à proposer pour la prochaine assemblée ? Partagez-le ici.</p>
@@ -104,6 +81,7 @@ export default function Proposals() {
       })}</div>
     </section>
     </section>
+    <ArchivePhotos section="assembly" title="Photos des assemblées" />
     <section className="mt-10">
       <h2 className="mb-3 text-2xl font-semibold">Années précédentes</h2>
       {LocalAssemblyDocuments

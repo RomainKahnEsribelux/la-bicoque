@@ -37,10 +37,14 @@ changement des variables. Ne jamais utiliser de clé secrète dans une variable 
 - `/documents` : archives privées après import, accessibles aux comptes approuvés ;
   les documents importés sont dans Storage privé.
 - `/travaux` : informations visibles par les membres approuvés, publiées et modifiées
-  par les administrateurs généraux.
+  par les administrateurs généraux ; photos privées, liste publique de petits travaux
+  et idées visibles par leur auteur et les administrateurs généraux.
 - `/propositions` : assemblée générale, décompte, archives et dépôt d'idées pour l'AG, visibles par leur auteur et les
   administrateurs généraux uniquement ; aucun e-mail n'est envoyé.
   Ces deux pages nécessitent la migration `20261201100000_house_updates.sql`.
+  La liste de petits travaux et les idées nécessitent aussi
+  `20261204110000_small_works.sql`. Les exemples sont identifiés comme fictifs,
+  modifiables ou supprimables par les admins généraux.
 
 Le récit « La Bicoque et l’architecte Paul Comblen » cite la notice du GAR de
 l’Université de Liège. Ses images sont affichées depuis la source officielle avec

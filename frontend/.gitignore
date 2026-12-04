@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 src/pages/ArchivePreview.local.tsx
+src/pages/SmallWorksPreview.local.tsx
 src/pages/AssemblyDocumentsPreview.local.tsx
 src/pages/StoriesPreview.local.tsx
 

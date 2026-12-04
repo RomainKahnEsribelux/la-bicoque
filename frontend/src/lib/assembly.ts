@@ -33,6 +33,6 @@ export function assemblyCountdown(now: Date) {
   }
 
   const today = brusselsToday(now)
-  if (today <= '2027-09-26') return 'Le week-end de l’AG'
-  return 'Week-end de l’AG passé'
+  if (today === '2027-09-25') return 'C’est le jour de l’AG'
+  return 'Date de l’AG passée'
 }
