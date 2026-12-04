@@ -17,6 +17,7 @@ export default function Works() {
   const [editing, setEditing] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
+  const [smallWorksVersion, setSmallWorksVersion] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -51,15 +52,15 @@ export default function Works() {
       {admin && <button className="mt-3 underline" type="button" onClick={() => { setEditing(work.id); setTitle(work.title); setBody(work.body); setError(null) }}>Modifier</button>}
     </ContentCard>)}</div>
     <ArchivePhotos section="works" title="Photos des travaux" />
-    <SmallWorks admin={admin} />
-    <WorkIdeas admin={admin} />
-    {admin && <section className="mt-8"><ContentCard>
-      <h2 className="mb-4 text-xl font-semibold">{editing ? 'Modifier les informations' : 'Ajouter des informations'}</h2>
+    <SmallWorks admin={admin} refreshKey={smallWorksVersion} />
+    <WorkIdeas admin={admin} onPublished={() => setSmallWorksVersion(version => version + 1)} />
+    {admin && editing && <section className="mt-8"><ContentCard>
+      <h2 className="mb-4 text-xl font-semibold">Modifier les informations</h2>
       <form onSubmit={event => void save(event)} className="space-y-4">
         <label className="block">Titre<input className="mt-1 block w-full border border-stone-300 bg-white p-2" value={title} onChange={event => setTitle(event.target.value)} maxLength={200} required /></label>
         <label className="block">Avancement<textarea className="mt-1 block w-full border border-stone-300 bg-white p-2" value={body} onChange={event => setBody(event.target.value)} maxLength={5000} rows={5} required /></label>
         <button className="house-button" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
-        {editing && <button type="button" className="ml-4 underline" onClick={() => { setEditing(null); setTitle(''); setBody(''); setError(null) }}>Annuler</button>}
+        <button type="button" className="ml-4 underline" onClick={() => { setEditing(null); setTitle(''); setBody(''); setError(null) }}>Annuler</button>
       </form>
     </ContentCard></section>}
   </ContentPage>

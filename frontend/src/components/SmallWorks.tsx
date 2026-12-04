@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { deleteSmallWork, getSmallWorks, saveSmallWork } from '../lib/houseUpdates'
 import type { SmallWork } from '../lib/houseUpdates'
 
-export default function SmallWorks({ home = false, admin = false }: { home?: boolean; admin?: boolean }) {
+export default function SmallWorks({ home = false, admin = false, refreshKey = 0 }: { home?: boolean; admin?: boolean; refreshKey?: number }) {
   const [items, setItems] = useState<SmallWork[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -19,7 +19,7 @@ export default function SmallWorks({ home = false, admin = false }: { home?: boo
       .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Chargement impossible.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [refreshKey])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -65,13 +65,13 @@ export default function SmallWorks({ home = false, admin = false }: { home?: boo
       </li>)}
     </ul>
     {home && <Link to="/travaux" className="mt-5 inline-block font-semibold text-[#40563a] underline underline-offset-4">Voir les travaux</Link>}
-    {admin && <form onSubmit={event => void save(event)} className="mt-8 space-y-3">
-      <h3 className="text-xl font-semibold">{editing ? 'Modifier un petit travail' : 'Ajouter un petit travail'}</h3>
+    {admin && editing && <form onSubmit={event => void save(event)} className="mt-8 space-y-3">
+      <h3 className="text-xl font-semibold">Modifier un petit travail</h3>
       <p className="text-sm text-slate-600">Cette liste est visible sur la page d’accueil publique. N’y ajoutez pas d’informations privées.</p>
       <label className="block">Titre<input required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} className="mt-1 block w-full border border-stone-300 bg-white p-2" /></label>
       <label className="block">Description<textarea required maxLength={500} value={body} onChange={event => setBody(event.target.value)} rows={3} className="mt-1 block w-full border border-stone-300 bg-white p-2" /></label>
       <button className="house-button" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
-      {editing && <button type="button" className="ml-4 underline" disabled={busy} onClick={() => { setEditing(null); setTitle(''); setBody(''); setError(null) }}>Annuler</button>}
+      <button type="button" className="ml-4 underline" disabled={busy} onClick={() => { setEditing(null); setTitle(''); setBody(''); setError(null) }}>Annuler</button>
     </form>}
   </section>
 }

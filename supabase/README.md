@@ -52,6 +52,13 @@ sont privées : seuls leur auteur et les admins généraux les voient ; aucun e-
 n'est envoyé. Cette migration est installée via MCP sous la version serveur
 `20261204092909` (`small_works_and_private_ideas`).
 
+La migration `20261204170000_work_idea_review.sql` ajoute un titre et un statut
+aux propositions de petits travaux. Un admin général vérifie et peut modifier le
+contenu avant publication ; la validation crée l'entrée publique et met à jour
+son statut dans une même transaction. Les projets importants utilisent les
+propositions privées de l'AG. Installée via MCP sous la version serveur
+`20261204160612` (`work_idea_review`).
+
 La migration `20261204130000_private_stories.sql` permet de réserver des récits
 publiés aux membres approuvés en définissant `is_public = false`. Les récits
 existants restent publics et la valeur par défaut reste `true` pour préserver
