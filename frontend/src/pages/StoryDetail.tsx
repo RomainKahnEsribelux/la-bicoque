@@ -75,10 +75,7 @@ export default function StoryDetail() {
           {article.category && <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-indigo-700">{article.category}</p>}
           {!article.is_public && <p className="mb-3 text-sm text-slate-600">Réservé aux membres</p>}
           <div className="whitespace-pre-wrap leading-8 text-slate-700">{article.body}</div>
-          {!article.is_public && <section className="mt-8 border-t border-slate-200 pt-6">
-            <h2 className="mb-4 text-xl font-semibold">Document à consulter</h2>
-            <FamilyDocumentsList articleId={article.id} />
-          </section>}
+          {!article.is_public && <FamilyDocumentsList articleId={article.id} />}
           {article.slug === 'la-bicoque-paul-comblen' && (
             <section className="mt-8 border-t border-slate-200 pt-6">
               <h2 className="mb-4 text-xl font-semibold">Plans et photographie d’archives</h2>

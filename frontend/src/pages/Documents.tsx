@@ -60,7 +60,9 @@ export function FamilyDocumentsList({ assemblyOnly = false, articleId }: { assem
     }
   }
 
-  return (
+  if (articleId && !loading && !error && documents.length === 0) return null
+
+  const contents = (
     <>
       {loading && <ContentMessage>Chargement des documents…</ContentMessage>}
       {error && <ContentMessage role="alert">{error} Un compte approuvé est nécessaire pour consulter les archives.</ContentMessage>}
@@ -110,4 +112,11 @@ export function FamilyDocumentsList({ assemblyOnly = false, articleId }: { assem
       )}
     </>
   )
+
+  return articleId ? (
+    <section className="mt-8 border-t border-slate-200 pt-6">
+      <h2 className="mb-4 text-xl font-semibold">Document à consulter</h2>
+      {contents}
+    </section>
+  ) : contents
 }
