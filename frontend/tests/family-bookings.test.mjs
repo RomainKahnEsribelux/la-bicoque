@@ -30,7 +30,7 @@ async function database() {
     grant usage on schema storage to authenticated;
     grant all on storage.objects to authenticated;
   `)
-  for (const file of ['20261016090000_booking_requests.sql', '20261021100000_family_bookings.sql', '20261021120000_family_content.sql', '20261026190000_member_workflows.sql', '20261026191000_invitation_capacity.sql', '20261029160000_branch_managers.sql', '20261201120000_member_access_approval.sql', '20261201170000_public_history.sql']) {
+  for (const file of ['20261016090000_booking_requests.sql', '20261021100000_family_bookings.sql', '20261021120000_family_content.sql', '20261026190000_member_workflows.sql', '20261026191000_invitation_capacity.sql', '20261029160000_branch_managers.sql', '20261201120000_member_access_approval.sql', '20261201170000_public_history.sql', '20261204130000_private_stories.sql']) {
     await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'))
   }
   await db.exec(`
@@ -227,12 +227,13 @@ test('payment recap is queued J+1 with integer cents and waits for a validated r
   } finally { await db.close() }
 })
 
-test('published stories are public; drafts and documents remain private', async () => {
+test('public stories remain public; member stories and documents require approval', async () => {
   const db = await database()
   try {
-    await db.exec(`insert into public.family_articles(slug,title,body,published_at) values
-      ('published','Public','Published story',now()),
-      ('draft','Draft','Unpublished story',null);
+    await db.exec(`insert into public.family_articles(slug,title,body,published_at,is_public) values
+      ('published','Public','Published story',now(),true),
+      ('private','Private','Member story',now(),false),
+      ('draft','Draft','Unpublished story',null,true);
       insert into public.family_documents(title,storage_path) values('Private document','documents/private.pdf');`)
     await db.exec('set role anon')
     assert.deepEqual((await db.query('select slug from public.family_articles')).rows.map(row => row.slug), ['published'])
@@ -241,13 +242,13 @@ test('published stories are public; drafts and documents remain private', async 
     await db.exec('reset role')
     await asUser(db, member)
     await db.exec('set role authenticated')
-    assert.equal((await db.query('select * from public.family_articles')).rows.length, 2)
+    assert.equal((await db.query('select * from public.family_articles')).rows.length, 3)
     await assert.rejects(db.exec(`insert into public.family_articles(slug,title,body) values('bad','Bad','Bad')`), /row-level security/)
     await db.exec('reset role')
     await db.exec(`update public.member_access_requests
       set status='pending',approved_at=null,approved_by=null where user_id='${member}'`)
     await db.exec('set role authenticated')
-    assert.equal((await db.query('select * from public.family_articles')).rows.length, 0)
+    assert.deepEqual((await db.query('select slug from public.family_articles')).rows.map(row => row.slug), ['published'])
   } finally { await db.close() }
 })
 

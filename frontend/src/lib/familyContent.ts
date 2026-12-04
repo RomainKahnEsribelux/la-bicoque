@@ -8,6 +8,7 @@ export type FamilyArticle = {
   published_at: string | null
   source_url: string | null
   category: string | null
+  is_public: boolean
 }
 
 export type FamilyDocument = {
@@ -34,7 +35,7 @@ function explainError(error: unknown) {
 export async function getFamilyArticles(): Promise<FamilyArticle[]> {
   const { data, error } = await client()
     .from('family_articles')
-    .select('id, slug, title, body, published_at, source_url, category')
+    .select('id, slug, title, body, published_at, source_url, category, is_public')
     .not('published_at', 'is', null)
     .order('published_at', { ascending: false, nullsFirst: false })
     .order('title', { ascending: true })
@@ -46,7 +47,7 @@ export async function getFamilyArticles(): Promise<FamilyArticle[]> {
 export async function getFamilyArticle(slug: string): Promise<FamilyArticle | null> {
   const { data, error } = await client()
     .from('family_articles')
-    .select('id, slug, title, body, published_at, source_url, category')
+    .select('id, slug, title, body, published_at, source_url, category, is_public')
     .eq('slug', slug)
     .not('published_at', 'is', null)
     .maybeSingle()
@@ -55,13 +56,16 @@ export async function getFamilyArticle(slug: string): Promise<FamilyArticle | nu
   return data
 }
 
-export async function getFamilyDocuments(section: 'general' | 'assembly' | 'works'): Promise<FamilyDocument[]> {
+export async function getFamilyDocuments(section: 'general' | 'assembly' | 'works' | { articleId: string }): Promise<FamilyDocument[]> {
   let query = client()
     .from('family_documents')
     .select('id, title, storage_path, year, mime_type, article_id')
   if (section === 'general') {
     query = query.not('storage_path', 'like', 'documents/assemblees/%')
       .not('storage_path', 'like', 'documents/travaux/%')
+      .not('storage_path', 'like', 'documents/histoires/%')
+  } else if (typeof section === 'object') {
+    query = query.eq('article_id', section.articleId)
   } else {
     query = query.like('storage_path', section === 'assembly' ? 'documents/assemblees/%' : 'documents/travaux/%')
   }

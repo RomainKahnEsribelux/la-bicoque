@@ -52,6 +52,14 @@ sont privées : seuls leur auteur et les admins généraux les voient ; aucun e-
 n'est envoyé. Cette migration est installée via MCP sous la version serveur
 `20261204092909` (`small_works_and_private_ideas`).
 
+La migration `20261204130000_private_stories.sql` permet de réserver des récits
+publiés aux membres approuvés en définissant `is_public = false`. Les récits
+existants restent publics et la valeur par défaut reste `true` pour préserver
+les imports existants : les nouveaux récits privés doivent donc explicitement
+indiquer `false`. Les documents associés restent dans le bucket privé. La
+migration est installée via MCP sous la version serveur `20261204102142`
+(`private_stories`).
+
 La migration `20261201120000_member_access_approval.sql` conserve l'accès des
 membres déjà confirmés et crée une demande en attente pour chaque nouveau compte.
 Seuls les admins généraux voient et approuvent ces demandes. Elle est installée

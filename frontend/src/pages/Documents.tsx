@@ -11,7 +11,7 @@ export default function Documents() {
   )
 }
 
-export function FamilyDocumentsList({ assemblyOnly = false }: { assemblyOnly?: boolean }) {
+export function FamilyDocumentsList({ assemblyOnly = false, articleId }: { assemblyOnly?: boolean; articleId?: string }) {
   const [documents, setDocuments] = useState<FamilyDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [openingId, setOpeningId] = useState<string | null>(null)
@@ -21,14 +21,14 @@ export function FamilyDocumentsList({ assemblyOnly = false }: { assemblyOnly?: b
 
   useEffect(() => {
     let active = true
-    void getFamilyDocuments(assemblyOnly ? 'assembly' : 'general')
+    void getFamilyDocuments(articleId ? { articleId } : assemblyOnly ? 'assembly' : 'general')
       .then(items => { if (active) setDocuments(assemblyOnly ? items.filter(item => !isImageDocument(item)) : items) })
       .catch(loadError => {
         if (active) setError(loadError instanceof Error ? loadError.message : 'Impossible de charger les documents.')
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [assemblyOnly])
+  }, [assemblyOnly, articleId])
 
   async function openDocument(document: FamilyDocument) {
     if (isImageDocument(document) && previews[document.id]) {
