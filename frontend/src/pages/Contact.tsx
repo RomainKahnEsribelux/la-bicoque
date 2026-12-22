@@ -28,7 +28,7 @@ export default function Contact() {
     getMyMemberAccessStatus().then(status => {
       if (active) setAccess({ userId, status })
     }).catch(e => {
-      if (active) setAccess({ userId, error: e instanceof Error ? e.message : 'Impossible de vérifier l’approbation du compte.' })
+      if (active) setAccess({ userId, error: e instanceof Error ? e.message : 'Impossible de vérifier le compte.' })
     })
     return () => { active = false }
   }, [userId])
@@ -61,7 +61,7 @@ export default function Contact() {
     </section>
     {memberId && <section className="mt-5"><ContentCard>
       <h2 className="mb-3 text-xl font-semibold">Responsables des réservations par branche</h2>
-      <p className="mb-3">Les responsables peuvent gérer les réservations de toutes les branches. Cet annuaire est réservé aux comptes approuvés.</p>
+      <p className="mb-3">Les responsables peuvent gérer les réservations de toutes les branches. Cet annuaire est réservé aux membres ayant confirmé leur e-mail.</p>
       {currentDirectory?.error ? <p role="alert" className="text-red-800">{currentDirectory.error}</p> : !currentDirectory ? <p role="status">Chargement...</p> :
         <ul className="space-y-2">{Object.entries(branches).map(([key, label]) => {
           const manager = currentDirectory.contacts.find(m => m.branch === key)

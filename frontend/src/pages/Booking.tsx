@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Link } from 'react-router-dom'
 import AvailabilityCalendar from '../components/AvailabilityCalendar'
+import StayNavigation from '../components/StayNavigation'
 import {
   getBookingCapacity,
   getBookingErrorMessage,
@@ -60,6 +61,9 @@ export default function Booking() {
   const [availabilityLoaded, setAvailabilityLoaded] = useState(false)
   const [availabilityError, setAvailabilityError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const stepIndicator = useRef<HTMLOListElement>(null)
+  const previousStep = useRef(step)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [checkIn, setCheckIn] = useState('')
@@ -114,6 +118,13 @@ export default function Booking() {
     }
   }, [reload])
 
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      stepIndicator.current?.focus()
+      previousStep.current = step
+    }
+  }, [step])
+
   const minimumDeparture = followingDate(checkIn || today)
   const alreadyOccupied = checkIn && checkOut && stayHasConflict(checkIn, checkOut, occupied, Number(guestCount), stayMode)
   const priority = priorities.find(p => p.start_year === familyYear(checkIn || today))
@@ -131,16 +142,8 @@ export default function Booking() {
       setError('La capacité doit être configurée par le propriétaire avant d’accepter des demandes.')
       return
     }
-    if (!guestFirstName.trim() || !guestLastName.trim()) {
-      setError('Indique ton prénom et ton nom.')
-      return
-    }
-    if (guestFirstName.trim().length > 80 || guestLastName.trim().length > 80) {
-      setError('Le prénom et le nom ne peuvent pas dépasser 80 caractères chacun.')
-      return
-    }
-    if (!checkIn || !checkOut || !arrivalTime || !departureTime) {
-      setError('Indique les dates et les deux heures pleines prévues.')
+    if (!checkIn || !checkOut) {
+      setError('Indique les dates d’arrivée et de départ.')
       return
     }
     if (checkIn < today || checkOut > maxDate || checkOut <= checkIn) {
@@ -149,6 +152,30 @@ export default function Booking() {
     }
     if (stayHasConflict(checkIn, checkOut, occupied, Number(guestCount), stayMode)) {
       setError('Ces dates ne sont pas disponibles. Choisis une autre période.')
+      return
+    }
+    if (!Number.isInteger(Number(guestCount)) || Number(guestCount) < 1 || Number(guestCount) > capacity) {
+      setError(`Indique un nombre de voyageurs compris entre 1 et ${capacity}.`)
+      return
+    }
+    if (step === 1) {
+      setStep(2)
+      return
+    }
+    if (!guestFirstName.trim() || !guestLastName.trim()) {
+      setError('Indique ton prénom et ton nom.')
+      return
+    }
+    if (guestFirstName.trim().length > 80 || guestLastName.trim().length > 80) {
+      setError('Le prénom et le nom ne peuvent pas dépasser 80 caractères chacun.')
+      return
+    }
+    if (!arrivalTime || !departureTime) {
+      setError('Indique les deux heures pleines prévues.')
+      return
+    }
+    if (step === 2) {
+      setStep(3)
       return
     }
 
@@ -173,6 +200,7 @@ export default function Booking() {
       setArrivalTime('')
       setDepartureTime('')
       setNote('')
+      setStep(1)
       setNotice('Ta demande est envoyée. Le séjour n’est pas réservé tant que le propriétaire ne l’a pas confirmé.')
       await reload()
     } catch (submitError) {
@@ -192,7 +220,9 @@ export default function Booking() {
         Choisis un séjour ouvert au partage ou exclusif. Les heures indiquées sont tes horaires prévus ;
         le propriétaire les confirmera avec le séjour. L’envoi d’une demande ne réserve pas les dates.
       </p>
+      <StayNavigation />
 
+      {notice && <p role="status" className="mb-5 rounded bg-green-50 p-4 text-green-800">{notice} <Link to="/mes-sejours" className="underline">Voir mes séjours</Link></p>}
       {loading ? <p role="status">Chargement des disponibilités...</p> : !availabilityLoaded ? (
         <div className="rounded border border-red-300 bg-red-50 p-4 text-red-900">
           <p role="alert">{availabilityError ?? 'Les disponibilités n’ont pas pu être vérifiées.'}</p>
@@ -210,7 +240,15 @@ export default function Booking() {
             </div>
           )}
 
-          <AvailabilityCalendar
+          <ol ref={stepIndicator} tabIndex={-1} aria-label="Étapes de la demande" className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700">
+            {['Dates et voyageurs', 'Coordonnées et horaires', 'Récapitulatif'].map((label, index) => (
+              <li key={label} aria-current={step === index + 1 ? 'step' : undefined}
+                className={step === index + 1 ? 'font-bold text-indigo-800' : 'text-slate-600'}>
+                {index + 1}. {label}
+              </li>
+            ))}
+          </ol>
+          {step === 1 && <AvailabilityCalendar
             today={today}
             maxDate={maxDate}
             guestCount={Number(guestCount) || 1}
@@ -230,9 +268,10 @@ export default function Booking() {
               setNotice(null)
             }}
             onSelectionError={setError}
-          />
+          />}
 
-          <form onSubmit={submit} className="space-y-5 rounded-2xl border border-[#5b5d43]/15 bg-white/85 p-5 shadow-[0_18px_50px_rgba(49,54,37,0.06)] sm:p-7">
+          <form onSubmit={submit} className="space-y-5 border border-[#d5c9b5] bg-[#fbf8f0] p-5 sm:p-7">
+            <h2 className="text-xl font-semibold">{step === 1 ? 'Dates et voyageurs' : step === 2 ? 'Coordonnées et horaires' : 'Récapitulatif de la demande'}</h2>
             <p className="rounded bg-amber-50 p-3">
               {priority ? <>Branche prioritaire {priority.start_year}–{priority.start_year + 1} : <strong>{branches[priority.branch]}</strong>.
                 {profileBranch !== priority.branch && checkIn
@@ -240,6 +279,7 @@ export default function Booking() {
                   : ' Chaque demande doit être approuvée par un admin.'}</>
                 : 'La priorité de cette année familiale reste à configurer par un admin.'}
             </p>
+            {step === 1 && <>
             <label className="block font-medium">Type de séjour
               <select value={stayMode} onChange={e => setStayMode(e.target.value === 'open' ? 'open' : 'exclusive')}
                 className="mt-1 block w-full rounded border border-slate-400 bg-white p-3">
@@ -248,21 +288,6 @@ export default function Booking() {
               </select>
             </label>
             <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="guest-first-name" className="mb-1 block font-medium">Prénom</label>
-                <input id="guest-first-name" type="text" autoComplete="given-name" maxLength={80}
-                  required value={guestFirstName} onChange={event => setGuestFirstName(event.target.value)}
-                  className="w-full rounded border border-slate-400 bg-white p-3" />
-              </div>
-              <div>
-                <label htmlFor="guest-last-name" className="mb-1 block font-medium">Nom</label>
-                <input id="guest-last-name" type="text" autoComplete="family-name" maxLength={80}
-                  required value={guestLastName} onChange={event => setGuestLastName(event.target.value)}
-                  className="w-full rounded border border-slate-400 bg-white p-3" />
-                <p className="mt-1 text-sm text-slate-600">
-                  Si le séjour est confirmé, ton nom sera visible aux autres membres connectés.
-                </p>
-              </div>
               <div>
                 <label htmlFor="check-in" className="mb-1 block font-medium">Date d’arrivée</label>
                 <input id="check-in" type="date" required min={today} max={dateBefore(maxDate, 1)} value={checkIn}
@@ -291,6 +316,25 @@ export default function Booking() {
                   className="w-full rounded border border-slate-400 bg-white p-3" />
                 {capacity && <p className="mt-1 text-sm text-slate-600">Maximum : {capacity} voyageurs.</p>}
               </div>
+            </div>
+            </>}
+            {step === 2 && <>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="guest-first-name" className="mb-1 block font-medium">Prénom</label>
+                <input id="guest-first-name" type="text" autoComplete="given-name" maxLength={80}
+                  required value={guestFirstName} onChange={event => setGuestFirstName(event.target.value)}
+                  className="w-full rounded border border-slate-400 bg-white p-3" />
+              </div>
+              <div>
+                <label htmlFor="guest-last-name" className="mb-1 block font-medium">Nom</label>
+                <input id="guest-last-name" type="text" autoComplete="family-name" maxLength={80}
+                  required value={guestLastName} onChange={event => setGuestLastName(event.target.value)}
+                  className="w-full rounded border border-slate-400 bg-white p-3" />
+                <p className="mt-1 text-sm text-slate-600">
+                  Si le séjour est confirmé, ton nom sera visible aux autres membres connectés.
+                </p>
+              </div>
               <div>
                 <label htmlFor="arrival-time" className="mb-1 block font-medium">Heure d’arrivée prévue (heure pleine)</label>
                 <select id="arrival-time" required value={arrivalTime}
@@ -316,13 +360,27 @@ export default function Booking() {
                 onChange={event => setNote(event.target.value)}
                 className="w-full rounded border border-slate-400 bg-white p-3" />
             </div>
+            </>}
+            {step === 3 && <>
+              <dl className="space-y-2">
+                <div><dt className="inline font-medium">Dates : </dt><dd className="inline">{formatDate(checkIn)} — {formatDate(checkOut)}</dd></div>
+                <div><dt className="inline font-medium">Séjour : </dt><dd className="inline">{stayMode === 'open' ? 'ouvert au partage' : 'exclusif'} · {guestCount} voyageur(s)</dd></div>
+                <div><dt className="inline font-medium">Demandeur : </dt><dd className="inline">{guestFirstName} {guestLastName}</dd></div>
+                <div><dt className="inline font-medium">Horaires prévus : </dt><dd className="inline">arrivée {arrivalTime}, départ {departureTime}</dd></div>
+                {note && <div><dt className="font-medium">Message au propriétaire :</dt><dd className="whitespace-pre-wrap">{note}</dd></div>}
+              </dl>
+              <p className="rounded bg-amber-50 p-3">L’envoi de cette demande ne réserve pas les dates. Le séjour doit être confirmé par le propriétaire.</p>
+            </>}
             {alreadyOccupied && <p role="status" className="text-amber-800">Une période déjà confirmée chevauche ces dates.</p>}
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            {notice && <p role="status" className="text-green-800">{notice}</p>}
+            <div className="flex flex-wrap gap-3">
+            {step > 1 && <button type="button" onClick={() => { setError(null); setStep(step === 3 ? 2 : 1) }}
+              disabled={submitting} className="rounded border border-slate-400 px-5 py-3 font-medium">Retour</button>}
             <button type="submit" disabled={submitting || loading || !capacity || Boolean(alreadyOccupied)}
               className="rounded bg-indigo-700 px-5 py-3 font-medium text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60">
-              {submitting ? 'Envoi en cours...' : 'Envoyer ma demande'}
+              {submitting ? 'Envoi en cours...' : step === 3 ? 'Envoyer ma demande' : 'Continuer'}
             </button>
+            </div>
           </form>
 
           <section aria-labelledby="requests-title" className="mt-10">

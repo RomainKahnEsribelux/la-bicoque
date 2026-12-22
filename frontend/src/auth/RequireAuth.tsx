@@ -30,11 +30,11 @@ export default function RequireAuth() {
   if (loading) return <p role="status" className={statusClass}>Chargement de votre session...</p>
   if (error) return <p role="alert" className={alertClass}>{error}</p>
   if (!session) return <Navigate to="/connexion" replace />
-  if (!access || access.userId !== userId) return <p role="status" className={statusClass}>Vérification de l’approbation de votre compte...</p>
+  if (!access || access.userId !== userId) return <p role="status" className={statusClass}>Vérification de votre compte...</p>
   if ('error' in access) return <p role="alert" className={alertClass}>{access.error}</p>
   if (access.status === 'pending') {
     return <div role="status" className={statusClass}>
-      <p>Votre compte est en attente de validation par le propriétaire. Vous pourrez accéder aux espaces membres après approbation.</p>
+      <p>Confirmez votre adresse e-mail pour accéder aux espaces membres, puis reconnectez-vous si nécessaire.</p>
       <button type="button" className="mt-3 underline" onClick={() => window.location.reload()}>Actualiser la page</button>
     </div>
   }

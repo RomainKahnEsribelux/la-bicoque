@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom'
-import SmallWorks from '../components/SmallWorks'
 import houseArchivePhoto from '../assets/bicoque-summer-2019.jpg'
 import painterlyHousePhoto from '../assets/bicoque-2019-painterly.jpg'
 import houseWorksPhoto from '../assets/bicoque-works-2008.jpg'
 import winterViewPhoto from '../assets/bicoque-winter.png'
 import winterPathPhoto from '../assets/20240120_090417.jpg'
-import { directionsUrl } from '../lib/memberWorkflows'
 
 export default function Home() {
   return (
@@ -15,7 +13,6 @@ export default function Home() {
           <p className="house-eyebrow">Maison des Bicoquins · Stavelot</p>
           <h1>La Bicoque</h1>
           <p className="house-lead">Une maison de famille où l’on se retrouve et où l’on prend soin des lieux.</p>
-          <p>Ici, les Bicoquins retrouvent les informations pour organiser un séjour, suivre les travaux et garder l’histoire de la maison à portée de main.</p>
           <Link to="/reservation" className="house-button">Préparer un séjour <span aria-hidden="true">→</span></Link>
         </div>
         <figure className="house-photo-figure">
@@ -28,38 +25,10 @@ export default function Home() {
         </figure>
       </div>
 
-      <div className="house-details">
-        <article>
-          <p className="house-eyebrow">Nous trouver</p>
-          <h2>Rue de Spa, à Stavelot</h2>
-          <p>54, rue de Spa<br />4970 Stavelot, Belgique</p>
-          <a href={directionsUrl} target="_blank" rel="noreferrer">Voir l’itinéraire ↗</a>
-        </article>
-        <article>
-          <p className="house-eyebrow">Le quotidien</p>
-          <h2>La maison, au fil des jours</h2>
-          <p>Travaux en cours, idées pour l’assemblée ou activités : suivez ce qui se prépare à la maison.</p>
-        </article>
-      </div>
-
-      <SmallWorks home />
-
-      <section className="house-story">
-        <div className="house-story-copy">
-          <p className="house-eyebrow">Un morceau d’histoire</p>
-          <h2>La Bicoque et Paul Comblen</h2>
-          <p>Plans et documents d’archives racontent quelques transformations de la maison au début du XXe siècle.</p>
-        </div>
-        <Link to="/histoires/la-bicoque-paul-comblen" className="house-story-link">
-          Découvrir le récit <span aria-hidden="true">→</span>
-        </Link>
-      </section>
-
       <section className="house-gallery">
         <div className="house-gallery-intro">
           <p className="house-eyebrow">La maison, au fil des années</p>
           <h2>Quelques vues de la Bicoque</h2>
-          <p>La maison en été, pendant les travaux, puis le paysage d’hiver autour d’elle.</p>
         </div>
         <div className="house-gallery-images">
           <figure className="house-gallery-figure">

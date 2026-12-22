@@ -137,6 +137,54 @@ test('new accounts stay private until owner approval, then can receive roles sep
   } finally { await db.close() }
 })
 
+test('email confirmation grants member access without approval and only owners can list all accounts', async () => {
+  const db = await database()
+  try {
+    await db.exec(`update public.member_access_requests
+      set status='pending',approved_at=null,approved_by=null where user_id='${member}'`)
+    await db.query(`insert into auth.users(id,email,raw_user_meta_data)
+      values($1,'unconfirmed@example.test',$2::jsonb)`, [
+      pending, JSON.stringify({ first_name: 'New', last_name: 'Person', branch: 'helene' }),
+    ])
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261214120000_email_confirmed_members.sql', import.meta.url), 'utf8'))
+
+    await asUser(db, member)
+    assert.equal((await db.query('select public.get_my_member_access_status() as status')).rows[0].status, 'approved')
+    await assert.rejects(db.query('select * from public.owner_list_accounts()'), /owner_required/)
+    await db.exec('set role anon')
+    await assert.rejects(db.query('select * from public.owner_list_accounts()'), /permission denied/)
+    await db.exec('reset role')
+
+    await asUser(db, pending)
+    assert.equal((await db.query('select public.get_my_member_access_status() as status')).rows[0].status, 'pending')
+    await assert.rejects(submit(db), /verified_email_required/)
+
+    await asUser(db, admin)
+    await db.exec('set role authenticated')
+    const accounts = (await db.query('select * from public.owner_list_accounts()')).rows
+    const newAccount = accounts.find(row => row.user_id === pending)
+    assert.equal(newAccount.email_confirmed, false)
+    assert.equal(newAccount.first_name, 'New')
+    assert.equal(accounts.find(row => row.user_id === member).email_confirmed, true)
+    await assert.rejects(db.query('select public.owner_approve_member_access($1,$2)', [pending, 'test']), /permission denied/)
+    await db.exec('reset role')
+
+    await db.query('update auth.users set email_confirmed_at=now() where id=$1', [pending])
+    await asUser(db, pending)
+    assert.equal((await db.query('select public.get_my_member_access_status() as status')).rows[0].status, 'approved')
+    assert.equal((await db.query('select public.is_site_owner() as owner')).rows[0].owner, false)
+    await db.query(`select public.save_my_profile('New','Person','helene')`)
+    await db.query('update auth.users set email_confirmed_at=null where id=$1', [pending])
+    assert.equal((await db.query('select public.is_verified_user() as approved')).rows[0].approved, false)
+    await assert.rejects(submit(db), /verified_email_required/)
+    await asUser(db, admin)
+    await assert.rejects(db.query('select public.set_general_administrator($1,true,$2)', [pending, 'test']), /member_approval_required/)
+    await db.query('update auth.users set email_confirmed_at=now() where id=$1', [pending])
+    await asUser(db, pending)
+    assert.equal((await db.query('select public.is_verified_user() as approved')).rows[0].approved, true)
+  } finally { await db.close() }
+})
+
 test('six calendar months, year boundaries and J-21 delayed confirmation', async () => {
   const db = await database()
   try {

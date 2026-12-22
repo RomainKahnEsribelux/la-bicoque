@@ -33,7 +33,7 @@ export default function Signup() {
   const [branch, setBranch] = useState<Branch | ''>('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<'pending' | 'confirmation' | null>(null)
+  const [result, setResult] = useState(false)
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -58,9 +58,16 @@ export default function Signup() {
         setError(getSignupErrorMessage(signUpError))
       } else if (data.user?.identities?.length === 0) {
         setError('Cette adresse ne peut pas être inscrite. Vérifiez-la ou contactez le propriétaire.')
+      } else if (data.session) {
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' })
+        setError(signOutError
+          ? 'La confirmation par e-mail est mal configurée et la déconnexion a échoué. Contactez un administrateur.'
+          : 'La confirmation par e-mail est mal configurée. Contactez un administrateur.')
+      } else if (!data.user) {
+        setError('Impossible de confirmer la demande d’inscription. Réessayez ou contactez un administrateur.')
       } else {
         setPassword('')
-        setResult(data.session ? 'pending' : 'confirmation')
+        setResult(true)
       }
     } catch {
       setError('Le service d\u2019inscription est inaccessible. V\u00e9rifiez votre connexion et r\u00e9essayez.')
@@ -73,22 +80,11 @@ export default function Signup() {
     return (
       <section className={cardClass} aria-live="polite">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">La bicoque</p>
-        <h1 className="mb-4 text-3xl font-semibold">{result === 'pending' ? 'Compte créé — validation requise' : 'Confirmation e-mail encore activée'}</h1>
-        {result === 'confirmation' ? (
-          <div className="space-y-3 leading-relaxed text-slate-600">
-            <p>
-              Supabase n&apos;a pas ouvert de session après l&apos;inscription : la confirmation par e-mail est encore exigée dans les paramètres Auth du projet.
-            </p>
-            <p>
-              Pour le parcours prévu, le propriétaire doit désactiver « Confirm email » dans Supabase Auth. Aucun e-mail de confirmation ne sera envoyé.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4 leading-relaxed text-slate-600">
-            <p>Votre demande d’accès est enregistrée. Un administrateur doit approuver votre compte avant que vous puissiez accéder aux espaces membres.</p>
-            <p>Cette validation ne donne pas de rôle administrateur. Celui-ci pourra être attribué séparément après approbation.</p>
-          </div>
-        )}
+        <h1 className="mb-4 text-3xl font-semibold">Confirmez votre adresse e-mail</h1>
+        <p className="leading-relaxed text-slate-600">
+          Si votre inscription a été acceptée, vous recevrez un lien de confirmation. Consultez aussi vos courriers indésirables.
+          Après confirmation, vous pourrez vous connecter et accéder aux espaces membres.
+        </p>
         <p className="mt-6 text-sm text-slate-600">
           <Link to="/connexion" className="text-indigo-700 underline">Aller &agrave; la connexion</Link>
         </p>
@@ -101,7 +97,7 @@ export default function Signup() {
       <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">La bicoque</p>
       <h1 className="mb-4 text-3xl font-semibold">Cr&eacute;er un compte</h1>
       <p className="mb-6 leading-relaxed text-slate-600">
-        Créez un compte avec une adresse e-mail. Le propriétaire devra valider votre accès avant que vous puissiez consulter les espaces membres.
+        Créez un compte et confirmez votre adresse e-mail pour accéder aux espaces membres.
       </p>
       {authError && <p role="alert" className="mb-6 text-red-700">{authError}</p>}
       {session && (

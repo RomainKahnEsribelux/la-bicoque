@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ContentPage } from '../components/ContentPage'
+import StayNavigation from '../components/StayNavigation'
 import { cancellationAllowed, confirmationEligibility, formatMoney, getMyStays, stayStatus, workflowAction } from '../lib/memberWorkflows'
 import type { Stay } from '../lib/memberWorkflows'
+import { formatStayDate, stayProgress } from '../lib/familyRules'
+
+function StayProgress({ stay }: { stay: Stay }) {
+  const { step: current, message } = stayProgress(stay)
+  if (current === null) return <p>{message}</p>
+  return <>
+    <ol aria-label="Suivi de la demande" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      {['Demande envoyée', 'Approuvée', 'Confirmée'].map((label, index) => (
+        <li key={label} aria-current={index === current ? 'step' : undefined}
+          className={index === current ? 'font-bold text-indigo-800' : index < current ? 'text-green-800' : 'text-slate-500'}>
+          {index + 1}. {label}{index < current ? ' ✓' : ''}
+        </li>
+      ))}
+    </ol>
+    <p>{message}</p>
+  </>
+}
 
 export default function MyStays() {
   const [stays, setStays] = useState<Stay[]>([])
@@ -28,19 +45,17 @@ export default function MyStays() {
     finally { setBusy(false) }
   }
   return <ContentPage title="Mes séjours" intro="Retrouve tes demandes, leurs confirmations et le suivi de tes paiements.">
-    <div className="mb-5 flex gap-4">
-      <Link className="underline" to="/reservation">Demander un séjour</Link>
-      <Link className="underline" to="/sejour-pratique">Fiche pratique</Link>
-      <button disabled={busy} className="underline" onClick={() => void reload()}>Actualiser</button>
-    </div>
+    <StayNavigation />
+    <button disabled={busy} className="mb-5 min-h-11 underline" onClick={() => void reload()}>Actualiser</button>
     {error && <p role="alert" className="mb-4 rounded bg-red-50 p-4 text-red-800">{error}</p>}
     {loading && <p role="status">Chargement...</p>}
     {!loading && !error && !stays.length && <p>Aucune demande pour le moment.</p>}
     <ul className="space-y-5">{stays.map(stay => <li key={stay.id} className="space-y-3 rounded-2xl bg-white/85 p-6">
-      <h2 className="text-xl font-semibold">{stay.check_in} → {stay.check_out}</h2>
+      <h2 className="text-xl font-semibold">{formatStayDate(stay.check_in)} → {formatStayDate(stay.check_out)}</h2>
       <p className="font-medium">{stayStatus(stay)}</p>
+      <StayProgress stay={stay} />
       <p>{stay.guest_count} personnes estimées · {stay.stay_mode === 'open' ? 'Ouvert au partage' : 'Exclusif'}</p>
-      {stay.status === 'approved' && <p>Pour une branche non prioritaire, confirmation possible à partir du {confirmationEligibility(stay)}.
+      {stay.status === 'approved' && <p>Pour une branche non prioritaire, confirmation possible à partir du {formatStayDate(confirmationEligibility(stay))}.
         L’approbation ne réserve pas les dates. La confirmation dépend aussi de la priorité annuelle, des disponibilités et de la capacité.</p>}
       {stay.conflict && stay.status === 'approved' && <p className="text-amber-900">Un administrateur doit réexaminer le conflit ; la réservation n’est pas confirmée.</p>}
       {stay.status === 'confirmed' && <section className="space-y-2 border-t border-slate-200 pt-3">

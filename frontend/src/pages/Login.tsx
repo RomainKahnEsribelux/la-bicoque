@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { supabase } from '../lib/supabase'
+import { resendSignupConfirmation } from '../lib/authFlow'
 
 export default function Login() {
   const { session, loading, error: sessionError } = useAuth()
@@ -10,15 +11,20 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || submitting) return
     setSubmitting(true)
     setError(null)
+    setNotice(null)
+    setUnconfirmed(false)
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (signInError) {
+        setUnconfirmed(signInError.code === 'email_not_confirmed')
         setError(signInError.code === 'email_not_confirmed'
           ? 'Votre adresse e-mail doit \u00eatre confirm\u00e9e avant la connexion.'
           : signInError.status === 429
@@ -29,6 +35,21 @@ export default function Login() {
       }
     } catch {
       setError('Le service de connexion est inaccessible. V\u00e9rifiez votre connexion et r\u00e9essayez.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function resendConfirmation() {
+    if (!supabase || submitting) return
+    setSubmitting(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await resendSignupConfirmation(supabase, email, window.location.origin)
+      setNotice('Si votre compte attend une confirmation, un nouveau lien vous sera envoyé.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Service inaccessible. Réessayez.')
     } finally {
       setSubmitting(false)
     }
@@ -59,6 +80,10 @@ export default function Login() {
             className="w-full rounded-xl border border-slate-400 bg-white p-3" />
         </div>
         {error && <p role="alert" className="text-red-700">{error}</p>}
+        {notice && <p role="status" className="text-green-800">{notice}</p>}
+        {unconfirmed && <button type="button" disabled={submitting} onClick={() => void resendConfirmation()} className="text-indigo-700 underline disabled:opacity-60">
+          Renvoyer le lien de confirmation
+        </button>}
         <button type="submit" disabled={submitting} className="w-full rounded-xl bg-indigo-700 p-3 font-medium text-white shadow-sm hover:bg-indigo-800 disabled:opacity-60">
           {submitting ? 'Connexion en cours...' : 'Se connecter'}
         </button>

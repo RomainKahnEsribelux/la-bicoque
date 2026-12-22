@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveAuthLink, passwordError } from '../src/lib/authFlow.ts'
+import { resolveAuthLink, passwordError, resendSignupConfirmation } from '../src/lib/authFlow.ts'
 
 function client({ session = true, verified = true, otpError = false, exchangeError = false } = {}) {
   const calls = []
@@ -33,4 +33,15 @@ test('invalid links and unverified sessions cannot reach a success state', async
   assert.ok(passwordError('short', 'short'))
   assert.ok(passwordError('long-enough', 'different'))
   assert.equal(passwordError('long-enough', 'long-enough'), null)
+})
+
+test('confirmation resend uses the signup callback and reports provider errors', async () => {
+  const calls = []
+  const c = { auth: { resend: async args => { calls.push(args); return { error: null } } } }
+  await resendSignupConfirmation(c, ' person@example.test ', 'https://example.test')
+  assert.deepEqual(calls, [{ type: 'signup', email: 'person@example.test', options: { emailRedirectTo: 'https://example.test/auth/callback' } }])
+  c.auth.resend = async () => ({ error: { status: 429 } })
+  await assert.rejects(resendSignupConfirmation(c, 'person@example.test', 'https://example.test'), /Trop de demandes/)
+  c.auth.resend = async () => ({ error: { status: 500 } })
+  await assert.rejects(resendSignupConfirmation(c, 'person@example.test', 'https://example.test'), /Impossible de renvoyer/)
 })

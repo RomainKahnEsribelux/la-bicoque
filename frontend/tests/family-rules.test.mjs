@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { brusselsToday, sixMonthsFrom, familyYear, dateBefore, remainingCapacity, stayHasConflict, stayStatus, cancellationAllowed, confirmationEligibility, formatMoney } from '../src/lib/familyRules.ts'
+import { brusselsToday, sixMonthsFrom, familyYear, dateBefore, remainingCapacity, stayHasConflict, stayStatus, stayProgress, formatStayDate, cancellationAllowed, confirmationEligibility, formatMoney } from '../src/lib/familyRules.ts'
+import { guidePhase } from '../src/lib/practicalGuides.ts'
 
 test('calendar month clamping, leap days and family year', () => {
   assert.equal(sixMonthsFrom('2026-08-31'), '2027-02-28')
@@ -9,6 +10,24 @@ test('calendar month clamping, leap days and family year', () => {
   assert.equal(familyYear('2026-06-30'), 2025)
   assert.equal(familyYear('2026-07-01'), 2026)
   assert.equal(dateBefore('2026-11-20', 21), '2026-10-30')
+})
+
+test('stay progress preserves pending, conflict and final states', () => {
+  assert.equal(stayProgress({ status: 'pending', conflict: false }).step, 0)
+  assert.match(stayProgress({ status: 'approved', conflict: false }).message, /pas encore réservées/)
+  assert.match(stayProgress({ status: 'approved', conflict: true }).message, /conflit/)
+  assert.equal(stayProgress({ status: 'confirmed', conflict: false }).step, 2)
+  assert.equal(stayProgress({ status: 'rejected', conflict: false }).step, null)
+  assert.equal(stayProgress({ status: 'cancelled', conflict: false }).step, null)
+  assert.match(formatStayDate('2026-01-02'), /2 janvier 2026/)
+})
+
+test('practical guides use explicit phase prefixes without misclassifying other guides', () => {
+  assert.equal(guidePhase('avant-arrivee'), 'avant')
+  assert.equal(guidePhase('pendant'), 'pendant')
+  assert.equal(guidePhase('depart-menage'), 'depart')
+  assert.equal(guidePhase('literie-archive-2026'), 'autres')
+  assert.equal(guidePhase('avanture'), 'autres')
 })
 
 test('business dates use Brussels across summer and winter boundaries', () => {

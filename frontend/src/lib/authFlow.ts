@@ -5,6 +5,15 @@ export function passwordError(password: string, confirmation: string) {
     ? 'Utilise au moins 8 caractères et deux mots de passe identiques.' : null
 }
 
+export async function resendSignupConfirmation(client: SupabaseClient, email: string, origin: string) {
+  const { error } = await client.auth.resend({
+    type: 'signup', email: email.trim(), options: { emailRedirectTo: `${origin}/auth/callback` },
+  })
+  if (error) throw new Error(error.status === 429
+    ? 'Trop de demandes. Patientez avant de réessayer.'
+    : 'Impossible de renvoyer le lien. Réessayez ou contactez un administrateur.')
+}
+
 export async function resolveAuthLink(client: SupabaseClient, href: string, recoveryPage = false) {
   const url = new URL(href)
   const hash = new URLSearchParams(url.hash.slice(1))

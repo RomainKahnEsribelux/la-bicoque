@@ -25,6 +25,11 @@ export function dateBefore(value: string, days: number) {
   return date.toISOString().slice(0, 10)
 }
 
+export function formatStayDate(value: string) {
+  return new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeZone: 'UTC' })
+    .format(new Date(`${value}T12:00:00Z`))
+}
+
 export function remainingCapacity(value: string, occupied: OccupiedDates[], mode: 'open' | 'exclusive') {
   const matches = occupied.filter(p => value >= p.start_date && value < p.end_date)
   if (matches.some(p => p.stay_mode === 'exclusive') || (mode === 'exclusive' && matches.length > 0)) return 0
@@ -48,6 +53,23 @@ export function stayStatus(stay: Pick<BookingRequest, 'status' | 'conflict'>) {
     rejected: 'Refusée',
     cancelled: 'Annulée',
   }[stay.status]
+}
+
+export function stayProgress(stay: Pick<BookingRequest, 'status' | 'conflict'>) {
+  switch (stay.status) {
+    case 'pending':
+      return { step: 0, message: 'Prochaine étape : un administrateur examine ta demande.' }
+    case 'approved':
+      return { step: 1, message: stay.conflict
+        ? 'Prochaine étape : un administrateur doit examiner le conflit avant la confirmation.'
+        : 'Prochaine étape : attendre la confirmation. Les dates ne sont pas encore réservées.' }
+    case 'confirmed':
+      return { step: 2, message: 'Le séjour est confirmé. Consulte les informations de paiement et la fiche pratique.' }
+    case 'rejected':
+      return { step: null, message: 'Cette demande a été refusée. Contacte un administrateur pour en savoir plus.' }
+    case 'cancelled':
+      return { step: null, message: 'Ce séjour est annulé. Tu peux envoyer une nouvelle demande si nécessaire.' }
+  }
 }
 
 export function cancellationAllowed(stay: Pick<BookingRequest, 'status' | 'check_in'>, today = brusselsToday()) {

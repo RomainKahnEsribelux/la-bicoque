@@ -5,8 +5,6 @@ import { getCapabilities } from '../lib/management'
 import { getHouseWorks, saveHouseWork } from '../lib/houseUpdates'
 import type { HouseWork } from '../lib/houseUpdates'
 import ArchivePhotos from '../components/ArchivePhotos'
-import SmallWorks from '../components/SmallWorks'
-import WorkIdeas from '../components/WorkIdeas'
 
 export default function Works() {
   const [works, setWorks] = useState<HouseWork[]>([])
@@ -17,7 +15,6 @@ export default function Works() {
   const [editing, setEditing] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
-  const [smallWorksVersion, setSmallWorksVersion] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -52,8 +49,6 @@ export default function Works() {
       {admin && <button className="mt-3 underline" type="button" onClick={() => { setEditing(work.id); setTitle(work.title); setBody(work.body); setError(null) }}>Modifier</button>}
     </ContentCard>)}</div>
     <ArchivePhotos section="works" title="Photos des travaux" />
-    <SmallWorks admin={admin} refreshKey={smallWorksVersion} />
-    <WorkIdeas admin={admin} onPublished={() => setSmallWorksVersion(version => version + 1)} />
     {admin && editing && <section className="mt-8"><ContentCard>
       <h2 className="mb-4 text-xl font-semibold">Modifier les informations</h2>
       <form onSubmit={event => void save(event)} className="space-y-4">

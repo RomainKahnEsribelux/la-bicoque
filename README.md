@@ -24,9 +24,9 @@ npm run dev                        # http://localhost:5173
 Ne jamais placer une clé `secret`/`service_role`, un mot de passe ou une chaîne
 de connexion dans une variable `VITE_` : ces valeurs seraient publiques.
 N'ouvrir les inscriptions qu'après l'installation de la migration
-`20261201120000_member_access_approval.sql` : chaque nouveau compte attend alors
-l'approbation manuelle d'un admin avant tout accès privé. Pour ce parcours sans
-SMTP, désactiver aussi `Confirm email` dans Supabase Auth.
+`20261214120000_email_confirmed_members.sql`, l'activation de `Confirm email`
+et la vérification réelle de l'envoi des e-mails. Tout utilisateur ayant confirmé
+son adresse accède aux espaces membres, sans approbation manuelle.
 
 Les prochaines étapes de base de données, d'activation du propriétaire et le
 formulaire sont documentés dans [`docs/reservation.md`](./docs/reservation.md).

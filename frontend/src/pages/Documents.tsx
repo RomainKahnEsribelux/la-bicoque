@@ -5,7 +5,7 @@ import type { FamilyDocument } from '../lib/familyContent'
 
 export default function Documents() {
   return (
-    <ContentPage title="Documents" intro="Documents d’archives accessibles aux membres dont le compte a été approuvé.">
+    <ContentPage title="Documents" intro="Documents d’archives accessibles aux membres dont l’adresse e-mail est confirmée.">
       <FamilyDocumentsList />
     </ContentPage>
   )
@@ -65,7 +65,7 @@ export function FamilyDocumentsList({ assemblyOnly = false, articleId }: { assem
   const contents = (
     <>
       {loading && <ContentMessage>Chargement des documents…</ContentMessage>}
-      {error && <ContentMessage role="alert">{error} Un compte approuvé est nécessaire pour consulter les archives.</ContentMessage>}
+      {error && <ContentMessage role="alert">{error} Un compte avec une adresse e-mail confirmée est nécessaire pour consulter les archives.</ContentMessage>}
       {!loading && !error && documents.length === 0 && (
         <ContentCard>
           <Heading className="mb-2 text-xl font-semibold">Aucun document disponible</Heading>

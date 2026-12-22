@@ -13,8 +13,8 @@ export function ContentPage({
 }) {
   return (
     <section className="mx-auto max-w-5xl py-5 sm:py-8">
-      <p className="mb-2 text-sm font-medium uppercase tracking-wide text-indigo-700">{eyebrow}</p>
-      <h1 className="mb-4 text-4xl font-semibold sm:text-5xl">{title}</h1>
+      <p className="mb-2 text-sm font-medium uppercase tracking-wide text-[#765342]">{eyebrow}</p>
+      <h1 className="mb-4 text-4xl font-normal text-[#34462f] sm:text-5xl">{title}</h1>
       {intro && <p className="mb-8 max-w-3xl text-lg leading-relaxed text-slate-600">{intro}</p>}
       {children}
     </section>
@@ -23,7 +23,7 @@ export function ContentPage({
 
 export function ContentCard({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#5b5d43]/15 bg-white/85 p-6 shadow-[0_18px_50px_rgba(49,54,37,0.06)]">
+    <div className="border border-[#d5c9b5] bg-[#fbf8f0] p-6">
       {children}
     </div>
   )

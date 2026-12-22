@@ -39,7 +39,7 @@ l'historique distant avec les versions des fichiers locaux ci-dessus.
 
 La migration locale `20261201100000_house_updates.sql`, à appliquer après les
 migrations existantes et après vérification de l'historique distant, ajoute les
-travaux et propositions d'AG. Les travaux sont visibles par les comptes approuvés
+travaux et propositions d'AG. Les travaux sont visibles par les comptes confirmés
 et modifiables par les admins généraux. Chaque proposition est visible par son
 auteur et les admins généraux uniquement ; elle ne déclenche aucun e-mail. Un
 push frontend ne crée pas ces tables. Vérifier la migration et les droits en
@@ -60,19 +60,24 @@ propositions privées de l'AG. Installée via MCP sous la version serveur
 `20261204160612` (`work_idea_review`).
 
 La migration `20261204130000_private_stories.sql` permet de réserver des récits
-publiés aux membres approuvés en définissant `is_public = false`. Les récits
+publiés aux membres confirmés en définissant `is_public = false`. Les récits
 existants restent publics et la valeur par défaut reste `true` pour préserver
 les imports existants : les nouveaux récits privés doivent donc explicitement
 indiquer `false`. Les documents associés restent dans le bucket privé. La
 migration est installée via MCP sous la version serveur `20261204102142`
 (`private_stories`).
 
-La migration `20261201120000_member_access_approval.sql` conserve l'accès des
-membres déjà confirmés et crée une demande en attente pour chaque nouveau compte.
-Seuls les admins généraux voient et approuvent ces demandes. Elle est installée
-sur le projet hébergé via MCP sous la version serveur `20261201153359`
-(`member_access_approval`). Avant d'ouvrir les inscriptions, désactiver aussi
-**Confirm email** dans Supabase Auth.
+La migration historique `20261201120000_member_access_approval.sql` instaure
+l'approbation manuelle. Elle est installée sur le projet hébergé via MCP sous
+la version serveur `20261201153359` (`member_access_approval`).
+
+La nouvelle migration `20261214120000_email_confirmed_members.sql` remplace ce
+contrôle par la confirmation de l'adresse e-mail : elle ouvre l'accès membre aux
+comptes confirmés existants et futurs, bloque les comptes non confirmés et donne
+aux admins généraux la liste complète des comptes. Elle conserve les rôles existants.
+Avant son application, vérifier l'historique distant et sauvegarder les données.
+N'ouvrir les inscriptions qu'après configuration et validation réelle de **Confirm
+email**, de l'envoi des e-mails et des redirections.
 
 La migration `20261201170000_public_history.sql` rend lisibles sans compte les
 articles dont `published_at` est renseigné. Les brouillons, documents et fichiers
@@ -105,7 +110,7 @@ correspondante pour éviter un reprovisionnement à la prochaine vérification.
 `public_contacts` contient uniquement les coordonnées explicitement autorisées
 pour publication. Le chargement de ces contacts est une opération DML privée ;
 ne pas recopier une liste d'e-mails Auth dans cette table. L'annuaire des
-responsables est une RPC réservée aux comptes approuvés, sans e-mail.
+responsables est une RPC réservée aux comptes confirmés, sans e-mail.
 
 La migration `20261026190000_member_workflows.sql` ajoute les invitations
 contrôlées, annulations, paiements totaux, journal et fiche pratique privée.
@@ -124,17 +129,19 @@ Une invitation admin réserve un des deux emplacements et l'inscription avec cet
 adresse provisionne les droits réservés. Un compte déjà existant reçoit ses droits
 immédiatement. Annuler une invitation non acceptée libère sa réservation ;
 La liste des membres permet aussi le retrait motivé d'un admin actif, sauf le dernier.
-L'inscription publique crée un compte en attente. Seul un admin général peut
-approuver l'accès membre depuis Gestion; cette approbation ne confère pas de rôle
-admin, qui reste une action séparée et auditée. Les accès privés sont refusés par
-RLS tant que le compte n'est pas approuvé.
+Après confirmation de son e-mail, tout nouveau compte accède aux espaces membres
+sans approbation manuelle. Les admins généraux voient aussi les comptes non
+confirmés dans Gestion. La confirmation ne confère pas de rôle admin ; celui-ci
+reste une action séparée et auditée. Les accès privés sont refusés aux comptes
+non confirmés par les règles serveur et RLS.
 
 Les inscriptions ne doivent être ouvertes **qu'après** l'installation des
-migrations de sécurité, dont `20261201120000_member_access_approval.sql`.
-Dans Auth, activer les inscriptions par e-mail et désactiver **Confirm email** :
-la validation manuelle du propriétaire remplace alors la confirmation par e-mail.
-Le propriétaire doit vérifier l'identité du membre par un autre moyen avant
-d'approuver son compte. Sans SMTP, la récupération par e-mail reste indisponible.
+migrations de sécurité, dont `20261214120000_email_confirmed_members.sql`.
+Dans Auth, activer les inscriptions par e-mail et **Confirm email**. Toute
+personne capable de confirmer son adresse pourra accéder aux espaces membres.
+Tester l'envoi aux destinataires prévus avant l'ouverture : sans SMTP personnalisé,
+le service intégré Supabase n'envoie qu'aux adresses de l'équipe du projet ; un SMTP
+adapté est nécessaire pour les autres utilisateurs.
 
 Les comptes admins sont provisionnés par une liste autorisée serveur, jamais
 par des métadonnées d'inscription. Les adresses réelles restent dans la base
@@ -160,13 +167,13 @@ Dans Auth → URL Configuration :
 - autoriser aussi `https://la-bicoque.romain-kahn.workers.dev/nouveau-mot-de-passe`
   et son équivalent local pour la récupération.
 
-Le SMTP Auth est facultatif pour les inscriptions avec approbation manuelle, mais
-nécessaire pour la récupération de mot de passe par e-mail. Si un SMTP de production
-est configuré et testé, définir ensuite `VITE_AUTH_EMAILS_ENABLED=true` dans les
-variables de build Cloudflare et reconstruire. Par défaut, les envois de récupération
-restent bloqués dans l'interface. Les invitations enregistrées ne sont pas des
-messages envoyés ; leur livraison automatisée est une activation distincte.
-Tester la récupération et les URL de redirection avant de l'activer.
+Un service d'envoi Auth fonctionnel est nécessaire pour confirmer les inscriptions
+et récupérer les mots de passe. Après l'avoir configuré et testé avec les
+destinataires prévus, définir `VITE_AUTH_EMAILS_ENABLED=true` dans les variables
+de build Cloudflare et reconstruire. Par défaut, la récupération reste bloquée dans
+l'interface. Les invitations enregistrées ne sont pas des messages envoyés ; leur
+livraison automatisée est une activation distincte. Tester la confirmation, la
+récupération et les URL de redirection avant l'ouverture.
 
 ## E-mails métier et tâches planifiées
 
@@ -259,8 +266,8 @@ Voir [les règles complètes](../docs/reservation.md).
 
 La migration crée `family_articles`, `family_documents` et le bucket privé
 `family-archives`. Les récits dont `published_at` est renseigné sont lisibles par
-tout le monde ; les brouillons restent réservés aux membres approuvés. Les documents
-et Storage restent privés aux comptes approuvés, et les écritures sont réservées aux
+tout le monde ; les brouillons restent réservés aux membres confirmés. Les documents
+et Storage restent privés aux comptes confirmés, et les écritures sont réservées aux
 admins. Des URL signées temporaires servent les fichiers. Conserver les textes et
 fichiers familiaux privés hors du dépôt public.
 
