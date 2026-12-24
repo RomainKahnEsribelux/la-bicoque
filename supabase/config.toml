@@ -1,4 +1,8 @@
 project_id = "la-bicoque"
 
+[auth.email.template.confirmation]
+subject = "Bienvenue à La Bicoque — confirmez votre adresse"
+content_path = "./supabase/templates/confirm-signup.html"
+
 [functions.family-jobs]
 verify_jwt = false

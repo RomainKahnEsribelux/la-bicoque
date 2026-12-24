@@ -164,22 +164,27 @@ Dans Auth → URL Configuration :
 - Site URL : `https://la-bicoque.romain-kahn.workers.dev` ;
 - autoriser explicitement `https://la-bicoque.romain-kahn.workers.dev/auth/callback`
   et les URL locales nécessaires au développement.
-- Dans Auth → Email Templates → Confirm signup, remplacer le lien direct
-  `{{ .ConfirmationURL }}` par une étape de confirmation sur le site :
+- Dans Auth → Email Templates → Confirm signup, personnaliser le sujet et le
+  contenu du message. Conserver un lien de confirmation vers l'étape du site,
+  plutôt que le lien direct `{{ .ConfirmationURL }}` :
   `<a href="{{ .SiteURL }}/confirmer-adresse?token_hash={{ .TokenHash }}">Confirmer mon adresse</a>`.
   La page demande ensuite un clic explicite avant d'envoyer le jeton à Supabase.
   Cela évite que les scanners de liens des messageries consomment le lien de
   confirmation avant son ouverture par la personne.
+- Le modèle de référence versionné est `supabase/templates/confirm-signup.html`,
+  avec son sujet dans `supabase/config.toml`. Pour le projet hébergé, copier ces
+  deux valeurs dans le tableau de bord Supabase.
+- Le nom d'expéditeur dans Auth → Emails → SMTP Settings est `La Bicoque`.
 - autoriser aussi `https://la-bicoque.romain-kahn.workers.dev/nouveau-mot-de-passe`
   et son équivalent local pour la récupération.
 
 Un service d'envoi Auth fonctionnel est nécessaire pour confirmer les inscriptions
 et récupérer les mots de passe. Après l'avoir configuré et testé avec les
-destinataires prévus, définir `VITE_AUTH_EMAILS_ENABLED=true` dans les variables
-de build Cloudflare et reconstruire. Par défaut, la récupération reste bloquée dans
-l'interface. Les invitations enregistrées ne sont pas des messages envoyés ; leur
-livraison automatisée est une activation distincte. Tester la confirmation, la
-récupération et les URL de redirection avant l'ouverture.
+destinataires prévus, tester la confirmation, la récupération et les URL de
+redirection avant l'ouverture. Le formulaire de récupération est disponible dans
+l'interface sans variable de build ; la livraison dépend de la configuration Auth
+et du SMTP. Les invitations enregistrées ne sont pas des messages envoyés ; leur
+livraison automatisée est une activation distincte.
 
 ## E-mails métier et tâches planifiées
 
