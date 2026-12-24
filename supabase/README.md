@@ -164,6 +164,12 @@ Dans Auth → URL Configuration :
 - Site URL : `https://la-bicoque.romain-kahn.workers.dev` ;
 - autoriser explicitement `https://la-bicoque.romain-kahn.workers.dev/auth/callback`
   et les URL locales nécessaires au développement.
+- Dans Auth → Email Templates → Confirm signup, remplacer le lien direct
+  `{{ .ConfirmationURL }}` par une étape de confirmation sur le site :
+  `<a href="{{ .SiteURL }}/confirmer-adresse?token_hash={{ .TokenHash }}">Confirmer mon adresse</a>`.
+  La page demande ensuite un clic explicite avant d'envoyer le jeton à Supabase.
+  Cela évite que les scanners de liens des messageries consomment le lien de
+  confirmation avant son ouverture par la personne.
 - autoriser aussi `https://la-bicoque.romain-kahn.workers.dev/nouveau-mot-de-passe`
   et son équivalent local pour la récupération.
 

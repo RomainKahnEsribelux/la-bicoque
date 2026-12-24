@@ -120,10 +120,11 @@ d'exécution Worker ne les remplacent pas.
 
 **Ordre de mise en service :** migrations/permissions Supabase, configuration Auth,
 admins et jobs, validation, puis publication frontend. Un push n'applique pas les
-migrations et ne configure pas Resend.
+migrations et ne configure pas SMTP.
 
-`VITE_AUTH_EMAILS_ENABLED` vaut `false` par défaut et bloque la récupération de
-mot de passe dans l'interface. Après installation de la migration
+Le formulaire de récupération de mot de passe est disponible dans l'interface.
+La livraison des liens dépend de la configuration SMTP de Supabase Auth et de
+l'autorisation de l'URL de redirection. Après installation de la migration
 `20261214120000_email_confirmed_members.sql`, configurer Supabase Auth avec les
 inscriptions par e-mail et **Confirm email** activés. Toute personne confirmant
 son adresse accède aux espaces membres sans approbation manuelle ; les rôles
@@ -132,10 +133,10 @@ administrateur restent séparés. Les admins généraux voient tous les comptes 
 Vérifier la livraison des messages de confirmation et récupération, les limites
 du fournisseur et les URL de redirection avant d'ouvrir les inscriptions. Sans SMTP
 personnalisé, Supabase limite l'envoi aux adresses de l'équipe du projet ; il faut
-un SMTP adapté pour les autres utilisateurs. Activer ensuite `VITE_AUTH_EMAILS_ENABLED=true`
-dans les variables de build et reconstruire. Le drapeau `VITE_` ne protège pas les
-API Auth : la configuration serveur reste obligatoire. Les invitations sont
-enregistrées sans envoi et ne créent pas elles-mêmes de compte.
+un SMTP adapté pour les autres utilisateurs. L'interface ne possède pas de
+drapeau de build pour masquer cette fonction ; la configuration serveur Supabase
+reste obligatoire. Les invitations sont enregistrées sans envoi et ne créent pas
+elles-mêmes de compte.
 
 Vérifier accueil, accès direct/actualisation des routes, inscription, confirmation
 de l'e-mail, droits d'accès et réservations sur l'URL publique. Les nouveaux parcours ne sont

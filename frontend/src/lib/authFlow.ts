@@ -14,6 +14,13 @@ export async function resendSignupConfirmation(client: SupabaseClient, email: st
     : 'Impossible de renvoyer le lien. Réessayez ou contactez un administrateur.')
 }
 
+export async function confirmSignupEmail(client: SupabaseClient, tokenHash: string) {
+  const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'email' })
+  if (error || !data.user?.email_confirmed_at) {
+    throw new Error('Ce lien est invalide ou expiré. Demandez un nouveau lien de confirmation.')
+  }
+}
+
 export async function resolveAuthLink(client: SupabaseClient, href: string, recoveryPage = false) {
   const url = new URL(href)
   const hash = new URLSearchParams(url.hash.slice(1))
@@ -21,11 +28,11 @@ export async function resolveAuthLink(client: SupabaseClient, href: string, reco
   if (value('error') || value('error_code')) throw new Error('Ce lien est invalide, expiré ou déjà utilisé. Demande un nouveau lien ou reconnecte-toi.')
   const purpose = value('type') ?? (recoveryPage ? 'recovery' : 'signup')
   const tokenHash = value('token_hash')
-  if (tokenHash && !['signup', 'invite', 'recovery'].includes(purpose)) throw new Error('Type de lien non pris en charge.')
+  if (tokenHash && !['signup', 'invite', 'recovery', 'email'].includes(purpose)) throw new Error('Type de lien non pris en charge.')
   const initial = await client.auth.getSession()
   if (initial.error) throw new Error('Impossible de lire la session de ce lien. Réessaie de te connecter.')
   if (tokenHash) {
-    const type = purpose === 'invite' ? 'invite' : purpose === 'recovery' ? 'recovery' : 'signup'
+    const type = purpose === 'invite' || purpose === 'recovery' || purpose === 'email' ? purpose : 'signup'
     const result = await client.auth.verifyOtp({ token_hash: tokenHash, type })
     if (result.error) throw new Error('Ce lien est invalide ou expiré.')
   } else if (value('code') && !initial.data.session) {

@@ -51,7 +51,7 @@ export default function Layout() {
   const activeSection = pathname === '/' || pathname === '/contact' || pathname.startsWith('/histoires') ? 'maison'
     : ['/reservation', '/activites', '/sejour-pratique'].includes(pathname) ? 'sejour'
       : ['/travaux', '/propositions', '/documents', '/apercu-archives'].includes(pathname) ? 'vie'
-        : ['/profil', '/mes-sejours', '/gestion', '/connexion', '/inscription', '/mot-de-passe-oublie', '/nouveau-mot-de-passe', '/auth/callback'].includes(pathname) ? 'compte'
+        : ['/profil', '/mes-sejours', '/gestion', '/connexion', '/inscription', '/mot-de-passe-oublie', '/nouveau-mot-de-passe', '/auth/callback', '/confirmer-adresse'].includes(pathname) ? 'compte'
           : null
 
   useEffect(() => {

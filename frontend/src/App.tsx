@@ -11,6 +11,7 @@ import RequireAuth, { ProfileRequired } from './auth/RequireAuth'
 import Signup from './pages/Signup'
 import Profile from './pages/Profile'
 import AuthCallback from './pages/AuthCallback'
+import ConfirmEmail from './pages/ConfirmEmail'
 import Works from './pages/Works'
 import Proposals from './pages/Proposals'
 import Contact from './pages/Contact'
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/connexion" element={<Login />} />
             <Route path="/inscription" element={<Signup />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/confirmer-adresse" element={<ConfirmEmail />} />
             <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
             <Route path="/nouveau-mot-de-passe" element={<ResetPassword />} />
             <Route path="/a-propos" element={<Navigate to="/" replace />} />

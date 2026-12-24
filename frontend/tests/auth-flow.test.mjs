@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveAuthLink, passwordError, resendSignupConfirmation } from '../src/lib/authFlow.ts'
+import { resolveAuthLink, passwordError, resendSignupConfirmation, confirmSignupEmail } from '../src/lib/authFlow.ts'
 
 function client({ session = true, verified = true, otpError = false, exchangeError = false } = {}) {
   const calls = []
@@ -18,6 +18,9 @@ test('confirmation, invitation and recovery links validate identity with the ser
     assert.equal(await resolveAuthLink(c, `https://example.test/auth/callback?type=${type}&token_hash=test`), 'password')
     assert.deepEqual(c.calls, [['otp', { type, token_hash: 'test' }]])
   }
+  const emailToken = client()
+  assert.equal(await resolveAuthLink(emailToken, 'https://example.test/auth/callback?type=email&token_hash=test'), 'profile')
+  assert.deepEqual(emailToken.calls, [['otp', { type: 'email', token_hash: 'test' }]])
   const pkce = client({ session: false })
   assert.equal(await resolveAuthLink(pkce, 'https://example.test/nouveau-mot-de-passe?code=test', true), 'password')
   assert.deepEqual(pkce.calls, [['exchange', 'test']])
@@ -44,4 +47,17 @@ test('confirmation resend uses the signup callback and reports provider errors',
   await assert.rejects(resendSignupConfirmation(c, 'person@example.test', 'https://example.test'), /Trop de demandes/)
   c.auth.resend = async () => ({ error: { status: 500 } })
   await assert.rejects(resendSignupConfirmation(c, 'person@example.test', 'https://example.test'), /Impossible de renvoyer/)
+})
+
+test('signup confirmation is verified only when requested and requires a confirmed user', async () => {
+  const calls = []
+  const c = { auth: { verifyOtp: async args => {
+    calls.push(args)
+    return { data: { user: { email_confirmed_at: '2026-12-22' } }, error: null }
+  } } }
+  await confirmSignupEmail(c, 'token-hash')
+  assert.deepEqual(calls, [{ token_hash: 'token-hash', type: 'email' }])
+
+  c.auth.verifyOtp = async () => ({ data: { user: null }, error: null })
+  await assert.rejects(confirmSignupEmail(c, 'invalid-hash'), /invalide ou expiré/)
 })
